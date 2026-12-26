@@ -1,0 +1,55 @@
+---
+title: 架构
+description: LIOS 内核、Linux ABI、用户态库和根文件系统的分层。
+---
+
+LIOS 内核用 Rust 编写，是 RISC-V 64 位宏内核。它提供 Linux 兼容的系统调用 ABI，Debian 用户态
+运行在这层 ABI 上。LIOS 使用的是自己的内核，不是 Linux 内核；兼容性由 LIOS 实现。
+
+## 内核
+
+内核工作区按内存、任务、进程、系统调用、文件系统、设备抽象和网络划分模块。
+
+| 范围       | 模块                             | 作用                                       |
+| ---------- | -------------------------------- | ------------------------------------------ |
+| 平台       | `axhal`、`axruntime`、`axconfig` | QEMU `virt` 的平台抽象、启动和运行时初始化 |
+| 内存       | `axalloc`、`axmm`                | 分配器和地址空间管理                       |
+| 任务和进程 | `axtask`、`axprocess`、`axsync`  | 任务调度、进程状态和同步原语               |
+| 系统调用   | `axsyscall`、`lios-abi`          | Linux 兼容系统调用分发和共享 ABI 定义      |
+| 文件系统   | `axfs`、`lios-vfs`               | VFS，以及 ext4、FAT32、ramfs、devfs        |
+| 文件 I/O   | `axfd`、`axfilelike`             | 文件描述符和 file-like I/O 抽象            |
+| 网络和设备 | `axnet`、`axdriver`、`axdisplay` | 基础网络和设备抽象                         |
+| 内核库     | `axstd`                          | 内核侧标准库支持                           |
+
+应用通过 `api/lios-api` 和系统调用接口进入内核。内核目前提供基础镜像和已支持测试程序所需的服务；
+缺失的 syscall 按具体问题单独补。
+
+## 用户态
+
+用户态部分分为共享库和根文件系统：
+
+| 组件        | 位置                                                             | 作用                              |
+| ----------- | ---------------------------------------------------------------- | --------------------------------- |
+| ABI 和 API  | `api/lios-abi`、`api/lios-api`、`api/lios-feat`                  | 系统调用 ABI、内核 API 和特性选择 |
+| 用户库      | `user/libs/axlibc`、`user/libs/syslib`、`user/libs/user_runtime` | C 兼容层、运行时和用户态支持      |
+| init 和测试 | `kernel/apps/init`、`kernel/apps/test`                           | 内核侧 init 和测试应用            |
+| 基础构建器  | `scripts/apps/busybox`、`glibc`、`dpkg`、`apt`                   | 组装基础根文件系统的 overlay      |
+
+## 根文件系统
+
+根文件系统由 `scripts/build_base.sh` 组装。脚本读取 `scripts/apps/base.list`，按顺序运行基础应用构建器。每个构建器在 `build/apps/` 下生成 overlay，最后合并到基础根文件系统。
+
+当前基础镜像包含：
+
+- 静态 BusyBox，提供 shell 和基础命令；
+- 动态 glibc 2.44 运行时和 ELF loader；
+- dpkg 及其依赖；
+- apt、CA 证书、Debian archive keyring 和固定软件源；
+- `/etc/os-release`、`/etc/hostname`、`/etc/profile` 和 root 账号的 shell 配置等基础文件。
+
+基础根文件系统使用 merged-/usr。开发镜像包含 `user/target/bin` 下的程序；发布镜像由
+`make release-base` 生成，不包含 `hello`、`hello-c` 等程序。
+
+## 平台
+
+当前只支持 QEMU `virt` 上的 `riscv64`。构建产物包括内核二进制和 4 GiB ext4 基础镜像。其他平台不在 v0.2.0 的范围内。

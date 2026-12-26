@@ -1,0 +1,45 @@
+---
+import { url } from '../lib/base';
+---
+
+<div class="terminal" aria-label="LIOS 客户机 shell 示例">
+  <div class="terminal-top">
+    <div class="terminal-dots" aria-hidden="true">
+      <span class="terminal-dot"></span>
+      <span class="terminal-dot"></span>
+      <span class="terminal-dot"></span>
+    </div>
+    <img src={url('brand/lios-mark.png')} alt="" width="20" height="20" />
+    <span class="terminal-label">LIOS shell · QEMU RISC-V virt</span>
+  </div>
+  <div class="terminal-body" role="img" aria-label="LIOS 客户机执行 cat /etc/os-release 的示例输出">
+    <div class="terminal-line">
+      <span class="term-green">root@lios</span><span class="term-dim">:</span><span
+        class="term-blue">~</span
+      ><span class="term-green">#</span> cat /etc/os-release
+    </div>
+    <div class="terminal-line">
+      <span class="term-value">NAME</span>=<span class="term-string">"LIOS"</span>
+    </div>
+    <div class="terminal-line">
+      <span class="term-value">ID</span>=<span class="term-string">lios</span>
+    </div>
+    <div class="terminal-line">
+      <span class="term-value">PRETTY_NAME</span>=<span class="term-string">"LIOS"</span>
+    </div>
+    <div class="terminal-line">
+      <span class="term-value">VERSION</span>=<span class="term-string">"0.2.0"</span>
+    </div>
+    <div class="terminal-line">
+      <span class="term-value">VERSION_ID</span>=<span class="term-string">"0.2.0"</span>
+    </div>
+    <div class="terminal-divider"></div>
+    <div class="terminal-line terminal-line-muted">Welcome to LIOS 0.2.0</div>
+    <div class="terminal-line">
+      <span class="term-green">root@lios</span><span class="term-dim">:</span><span
+        class="term-blue">~</span
+      ><span class="term-green">#</span>
+      <span class="term-cursor">▌</span>
+    </div>
+  </div>
+</div>

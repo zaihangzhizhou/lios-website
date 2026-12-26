@@ -1,0 +1,60 @@
+---
+title: 使用指南
+description: 在 LIOS 中使用 shell、文件系统、网络和软件包。
+---
+
+基础镜像启动后直接进入 BusyBox ash 的 root shell，提示符为 `root@lios:~#`。目前只有 root 用户，没有普通账号。
+
+## 系统信息
+
+```bash
+cat /etc/os-release
+cat /etc/hostname
+```
+
+构建时会根据工作区版本写入 `/etc/os-release`：
+
+```text
+NAME="LIOS"
+ID=lios
+PRETTY_NAME="LIOS"
+VERSION="0.2.0"
+VERSION_ID="0.2.0"
+```
+
+## Shell 环境
+
+`/etc/profile` 设置默认 shell 环境：
+
+| 设置       | 值                                             |
+| ---------- | ---------------------------------------------- |
+| `PATH`     | `/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin` |
+| `HOME`     | `/root`                                        |
+| `SHELL`    | `/bin/sh`                                      |
+| `LANG`     | `C.UTF-8`                                      |
+| `TERM`     | `linux`                                        |
+| `HISTFILE` | `/root/.ash_history`                           |
+| `umask`    | `022`                                          |
+
+BusyBox 提供 shell、vi 等基础工具。nano、vim 等普通应用不放进基础镜像，需要时用 apt 安装。
+
+## 文件系统
+
+根文件系统是 ext4 镜像。内核和 VFS 支持 ext4、FAT32、ramfs、devfs。基础镜像使用 merged-/usr
+路径；`/tmp` 可写，并带有 sticky bit。
+
+测试时可能会附加额外磁盘，例如 `vfat.img`。发布镜像不依赖这些测试镜像。
+
+## 网络和软件包
+
+QEMU `virt` 使用基础网络。基础镜像提供 DNS 配置和 Debian snapshot 软件源，软件包通过 apt 安装。命令和配置见[软件包管理](../package-management/)。
+
+## 目前的限制
+
+- 只有 root；普通用户账号和完整的权限模型还没实现。
+- 没有时区配置，libc 会回退到 UTC。
+- 没有服务管理器；进程直接从 shell 或测试环境启动。
+- 发布镜像不包含 `hello`、`hello-c` 等开发程序。
+- 不是所有 Debian riscv64 软件包都能运行；缺少 syscall 和 ABI 行为时会单独修复。
+
+常见问题见[常见问题](../faq/)，后续计划见[路线图](../roadmap/)。

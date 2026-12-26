@@ -1,0 +1,59 @@
+---
+title: 概览
+description: LIOS 项目简介、当前版本和已经实现的范围。
+---
+
+LIOS 是一个面向 RISC-V 64 位的宏内核操作系统，用 Rust 编写，基于 MeteorOS 改进，运行在 QEMU
+`virt` 上。内核实现 Linux 兼容的系统调用 ABI；用户态由静态 BusyBox、动态 glibc 2.44、dpkg 和 apt
+组成。
+
+MeteorOS 原项目开发于全国大学生计算机系统能力大赛（华东区域赛）操作系统原理赛道。LIOS 使用
+Apache-2.0 许可证。
+
+## 当前版本
+
+最新版本是 [LIOS v0.2.0](releases/)，发布于 2026-12-26：
+
+- 静态 BusyBox shell 和基础命令，配合动态 glibc 2.44 运行时；
+- dpkg 和 apt，软件包来自固定日期的 Debian riscv64 snapshot；
+- CA 证书、Debian archive keyring 和 snapshot 软件源；
+- merged-/usr 根文件系统；
+- 基础 shell 环境、hostname 和系统身份信息；
+- 不含 `hello`、`hello-c` 等开发程序的基础镜像。
+
+发布文件、验证结果和已知限制见[发布版本](releases/)。
+
+## 设计
+
+基础镜像只保留启动、基础交互和安装 Debian 软件包需要的组件。普通应用通过 apt 安装，不放进基础镜像。
+
+LIOS 使用自己的 Rust 内核，不是 Linux 内核；Linux 兼容性由系统调用 ABI 提供。缺少的 syscall 和
+ABI 行为按具体问题单独修复，不与软件包迁移混在一起。
+
+目前仅支持 QEMU RISC-V `virt`。用户态只有 root，服务管理、时区、多用户等能力见[路线图](roadmap/)。
+
+## 已实现
+
+- 在 QEMU RISC-V `virt` 上启动。
+- 内存管理、进程和线程、信号、定时器，以及支持 ext4、FAT32、ramfs、devfs 的 VFS。
+- 文件描述符和 file-like I/O 抽象，以及基础网络。
+- 供当前用户态程序使用的 Linux 兼容系统调用接口。
+- 静态 BusyBox 和动态 glibc 2.44，使用 merged-/usr 根文件系统。
+- dpkg 和 apt，软件包输入固定，dpkg 包数据库已经初始化。
+- 基础系统配置：`/etc/os-release`、`/etc/hostname`、`/etc/profile`、`/etc/passwd`、
+  `/etc/group` 和 root shell 默认设置。
+
+## 尚未包含
+
+- root 之外的用户账号和完整的用户/权限模型。
+- 终端复用和 `/dev/pts` 支持，`openssh-server` 等工具依赖这些能力。
+- 时区配置、完整 tzdata 和时间同步。
+- 服务管理、日志，以及发行版更新和恢复机制。
+- 更多应用和开发工具链的迁移。
+
+## 从这里开始
+
+- [构建与启动](getting-started/)：安装工具链、构建基础镜像，并在 QEMU 中启动。
+- [架构](architecture/)：内核、ABI、用户态和根文件系统的分层。
+- [构建系统](build-system/)：Make 目标、镜像边界和发布镜像。
+- [软件包管理](package-management/)：dpkg、apt 和固定日期的 Debian snapshot。

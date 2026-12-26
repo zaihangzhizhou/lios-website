@@ -1,0 +1,56 @@
+---
+title: 发布版本
+description: 下载 LIOS 发布文件，查看验证结果和已知限制。
+---
+
+## v0.2.0
+
+**Tag：** `lios-v0.2.0`
+
+**发布时间：** 2026-12-26
+
+**[发布页面](https://github.com/zaihangzhizhou/LIOS/releases/tag/lios-v0.2.0)**
+
+v0.2.0 基于静态 BusyBox 基础镜像，加入 glibc 2.44 动态链接运行时、dpkg 和 apt、CA 证书、
+merged-/usr 根文件系统，以及基础 shell 环境和系统身份信息。发布镜像不含开发用程序。
+
+### 发布文件
+
+- [`kernel-qemu-virt-riscv.bin`](https://github.com/zaihangzhizhou/LIOS/releases/download/lios-v0.2.0/kernel-qemu-virt-riscv.bin)
+- [`rootfs-base.img.xz`](https://github.com/zaihangzhizhou/LIOS/releases/download/lios-v0.2.0/rootfs-base.img.xz)
+  — 由 `make release-base` 生成的基础镜像
+- [`SHA256SUMS`](https://github.com/zaihangzhizhou/LIOS/releases/download/lios-v0.2.0/SHA256SUMS)
+
+```text
+9ce3ced22ba08ea26e14a6ac6924aae983201e3fc80708503e5999266c5c48cd  kernel-qemu-virt-riscv.bin
+89d734c7ef9e92ad8cadc45861fd214c1a2460f329ebf6113bb39b8063e99b09  rootfs-base.img.xz
+```
+
+### 验证
+
+- 提交 `afe930c` 上，CI 的 Format Check、Build Check、QEMU Basic Test 和 QEMU Unikernel Examples 均通过。
+- OSCOMP basic：32 个测试 / 102 项检查 / 0 失败。
+- Unikernel 示例 `hello`、`mm`、`thread`、`timer`、`http` 通过 QEMU 冒烟测试。
+- `make release-base` 检查了 `hello`、`hello-c` 不存在。
+
+### 已知限制
+
+- 用户态环境仍然只有 root。
+- 不含时区配置、完整 tzdata 和时间同步。
+- 完整 LTP extended 和更大范围的应用套件不在 v0.2.0 的发布范围内。
+
+## 历史版本
+
+| 版本                                                                                       | 日期       | 说明                    |
+| ------------------------------------------------------------------------------------------ | ---------- | ----------------------- |
+| [`lios-v0.1.0`](https://github.com/zaihangzhizhou/LIOS/releases/tag/lios-v0.1.0)           | 2026-12-22 | 基于 BusyBox 的初始版本 |
+| [`lios-v0.1.0-rc.1`](https://github.com/zaihangzhizhou/LIOS/releases/tag/lios-v0.1.0-rc.1) | 2026-12-13 | 测试根文件系统          |
+
+测试根文件系统以 `rootfs-test.img.xz` 的形式放在 `lios-v0.1.0-rc.1` Release 中。`make run-test`
+需要时会下载这个文件。若资源无法匿名访问，执行 `gh auth login`，或设置
+`GH_TOKEN`/`GITHUB_TOKEN`。
+
+[`lios-v0.1.0`](https://github.com/zaihangzhizhou/LIOS/releases/tag/lios-v0.1.0) 的发布文件是
+`kernel-qemu-virt-riscv.bin`、`rootfs-base.img.xz` 和 `SHA256SUMS`。
+
+GitHub 会为每个 tag 自动生成源码压缩包。

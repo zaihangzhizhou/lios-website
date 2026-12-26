@@ -1,0 +1,54 @@
+---
+title: 常见问题
+description: 关于 LIOS 内核、用户态、软件包和发布文件的常见问题。
+---
+
+## LIOS 是什么？
+
+LIOS 是一个面向 RISC-V 64 位的宏内核操作系统，用 Rust 编写。内核提供 Linux 兼容的系统调用 ABI，用户态由 BusyBox、动态 glibc、dpkg 和 apt 组成。目前运行在 QEMU `virt` 上。
+
+LIOS 基于 MeteorOS 改进；MeteorOS 原项目开发于全国大学生计算机系统能力大赛（华东区域赛）操作系统原理赛道。
+
+## LIOS 是 Linux 发行版吗？
+
+不是。LIOS 使用自己的 Rust 内核，通过 Linux 兼容接口运行 Debian 用户态。软件包和 glibc 来自 Debian，不包含 Linux 内核。
+
+## 当前版本是什么？
+
+最新版本是 [v0.2.0](../releases/)，发布于 2026-12-26，包含 glibc 2.44、dpkg/apt、merged-/usr 根文件系统和基础 shell 环境。
+
+## 支持哪些平台？
+
+目前只支持 QEMU `virt` 上的 `riscv64`。物理开发板和其他架构不在 v0.2.0 的范围内。
+
+## 现在可以日常使用吗？
+
+还不能。用户环境只有 root，没有服务管理器，时区和部分用户态能力也还没有实现。应用、终端支持和用户/权限基础计划在 v0.3.0 中推进。
+
+## 能安装任意 Debian 软件包吗？
+
+可以使用 Debian riscv64 软件包，能否运行取决于软件包需要的 syscall 和权限。内核缺失的功能会单独修复，不通过修改软件包来绕过。基础镜像保持最小，应用通过 apt 安装。
+
+## 为什么同时使用静态 BusyBox 和动态 glibc？
+
+BusyBox 提供基础 shell 和常用工具，使用静态链接。Debian 用户态程序需要动态 glibc，所以两者都保留在基础镜像中。
+
+## 发布镜像为什么没有 hello 和 hello-c？
+
+它们是开发示例。`make base_img` 会把 `user/target/bin` 下的程序装进开发镜像；`make release-base` 不会安装这些程序，并会检查它们不在发布镜像中。
+
+## 测试根文件系统在哪里？
+
+测试根文件系统以 `rootfs-test.img.xz` 的形式放在
+[`lios-v0.1.0-rc.1`](https://github.com/zaihangzhizhou/LIOS/releases/tag/lios-v0.1.0-rc.1)
+Release 中。`make run-test` 在缺少镜像时会下载它。若 Release 资源无法匿名访问，执行
+`gh auth login`，或设置 `GH_TOKEN`/`GITHUB_TOKEN`。
+
+## 为什么没有时区配置？
+
+时区支持还没有完成。当前基础镜像不安装 `/etc/localtime` 和完整 tzdata，libc 会回退到 UTC。时区配置和时间同步在后续处理。
+
+## 许可证是什么？
+
+LIOS 使用 Apache License 2.0，见仓库中的
+[LICENSE](https://github.com/zaihangzhizhou/LIOS/blob/main/LICENSE)。

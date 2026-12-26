@@ -1,0 +1,57 @@
+---
+title: 软件包管理
+description: dpkg、apt、glibc 的 bootstrap，固定日期的 Debian snapshot，以及客户机中的软件包用法。
+---
+
+LIOS 使用 Debian riscv64 的二进制包，由 dpkg 和 apt 管理。基础镜像里只有 dpkg、apt 以及它们运行需要的依赖；普通应用在客户机中通过 apt 安装。
+
+## 基础软件包
+
+v0.2.0 的基础镜像包含：
+
+| 组件              | 用途                         |
+| ----------------- | ---------------------------- |
+| 静态 BusyBox      | 基础 shell 和命令            |
+| glibc 2.44        | 动态 C 运行时和 ELF loader   |
+| dpkg 1.23.12      | 软件包数据库和安装工具       |
+| apt 3.3.9         | 软件源访问和软件包安装       |
+| CA 证书和 keyring | HTTPS 和 snapshot 验证       |
+| snapshot 软件源   | 固定到 Debian `sid` 的源配置 |
+
+软件包列表、下载地址和 SHA-256 固定在 `scripts/apps/glibc/`、`scripts/apps/dpkg/` 和
+`scripts/apps/apt/`。当前配置的 Debian snapshot 是 `20261222T000000Z`。
+
+## 在客户机中使用
+
+客户机使用 BusyBox shell，以 root 身份运行。软件包操作使用常规 apt 命令：
+
+```bash
+apt-get update
+apt-get install jq
+apt-get remove jq
+apt-get purge jq
+```
+
+apt 源配置写在 `/etc/apt/sources.list.d/debian.list`，使用 Debian archive keyring。基础镜像的
+apt 配置使用正常的 Debian 软件包元数据，不注入宿主机专用的源镜像。
+
+当前环境只有 root，apt 配置按这个条件做了调整。基础镜像没有提供 `/dev/pts`，因此 dpkg 配置为不分配 pty。
+
+## 基础镜像的边界
+
+基础镜像只放 bootstrap 组件。普通应用、编辑器、服务和开发工具通过软件包安装，不加入
+`scripts/apps/base.list`。
+
+`make base_img` 会把 `user/target/bin` 下的开发程序装进开发镜像。`make release-base` 生成发布镜像时不包含这些程序。发布镜像和开发镜像都不应手工修改；需要改基础内容时改构建器，需要装普通应用时用 apt。
+
+## 验证脚本
+
+仓库中有直接运行的 apt 冒烟测试：
+
+```bash
+./tests/apt/run-apt-update.sh
+./tests/apt/run-apt-install.sh
+./tests/apt/run-apt-online-install.sh
+```
+
+这些脚本在基础镜像的临时副本上运行。在线测试使用客户机自身的 DNS，也可以把宿主机代理注入临时镜像。它们属于手工检查，不在默认 CI 中。测试入口的其他说明见[开发](../development/)。

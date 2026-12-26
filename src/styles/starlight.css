@@ -1,0 +1,98 @@
+/* LIOS documentation theme: blue accents, compact chrome, readable content. */
+:root {
+  --sl-color-accent-low: #dcebff;
+  --sl-color-accent: #1165e8;
+  --sl-color-accent-high: #0b4db8;
+  --sl-color-white: #0a1220;
+  --sl-color-gray-1: #1e293b;
+  --sl-color-gray-2: #334155;
+  --sl-color-gray-3: #55657d;
+  --sl-color-gray-4: #94a3b8;
+  --sl-color-gray-5: #cbd5e1;
+  --sl-color-gray-6: #e2e8f0;
+  --sl-color-gray-7: #f7f9fc;
+  --sl-color-black: #ffffff;
+  --sl-content-width: 48rem;
+  --sl-font:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans',
+    'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --sl-font-mono:
+    ui-monospace, 'SFMono-Regular', 'Cascadia Code', 'Roboto Mono', Menlo, Consolas, monospace;
+}
+
+:root[data-theme='dark'] {
+  --sl-color-accent-low: #142b4c;
+  --sl-color-accent: #7bb8ff;
+  --sl-color-accent-high: #d9ecff;
+}
+
+.site-title img {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 10px;
+}
+
+.sl-footer {
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--sl-color-hairline, var(--sl-color-gray-5));
+}
+
+.sl-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  color: var(--sl-color-gray-3);
+  font-size: 0.78rem;
+}
+
+.sl-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--sl-color-gray-2);
+  font-weight: 600;
+}
+
+.sl-footer-brand img {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 7px;
+}
+
+.sl-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+}
+
+.sl-footer-inner a {
+  color: var(--sl-color-gray-3);
+}
+
+.sl-footer-inner a:hover {
+  color: var(--sl-color-accent);
+}
+
+.sl-markdown-content h1,
+.sl-markdown-content h2,
+.sl-markdown-content h3 {
+  letter-spacing: 0;
+}
+
+.sl-markdown-content p {
+  line-height: 1.8;
+}
+
+.sl-markdown-content table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.sl-markdown-content code:not(pre code) {
+  border-radius: 0.25rem;
+  padding: 0.1em 0.3em;
+}

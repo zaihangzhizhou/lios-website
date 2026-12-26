@@ -1,0 +1,66 @@
+---
+const layers = [
+  {
+    index: '01',
+    title: '应用程序',
+    detail: '通过 apt 安装的 Debian riscv64 软件包、用户工具和服务',
+    tag: 'apt 安装',
+  },
+  {
+    index: '02',
+    title: '软件包管理',
+    detail: 'dpkg · apt · 固定日期的 Debian snapshot · CA 证书',
+    tag: '用户态',
+  },
+  {
+    index: '03',
+    title: '基础用户态',
+    detail: '静态 BusyBox · 动态 glibc 2.44 · merged-/usr 根文件系统',
+    tag: '基础镜像',
+    primary: true,
+  },
+  {
+    index: '04',
+    title: 'Linux ABI',
+    detail: '系统调用 · 进程 · 信号 · 定时器 · file-like I/O',
+    tag: '内核接口',
+  },
+  {
+    index: '05',
+    title: 'LIOS 内核',
+    detail: 'Rust 宏内核 · axmm · axtask · axfs / lios-vfs · axsyscall · axnet',
+    tag: '内核',
+    primary: true,
+  },
+  {
+    index: '06',
+    title: 'QEMU RISC-V virt',
+    detail: 'RV64 · virtio 设备 · 当前目标平台',
+    tag: '平台',
+  },
+];
+---
+
+<div class="architecture" aria-label="LIOS 系统结构">
+  {
+    layers.map((layer, index) => (
+      <>
+        <div class:list={['arch-layer', layer.primary && 'primary']}>
+          <span class="arch-index" aria-hidden="true">
+            {layer.index}
+          </span>
+          <div class="arch-copy">
+            <strong>{layer.title}</strong>
+            <span>{layer.detail}</span>
+          </div>
+          <span class="arch-tag">{layer.tag}</span>
+        </div>
+        {index < layers.length - 1 && (
+          <div class="arch-arrow" aria-hidden="true">
+            ↓
+          </div>
+        )}
+      </>
+    ))
+  }
+</div>

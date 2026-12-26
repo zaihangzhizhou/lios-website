@@ -1,0 +1,59 @@
+---
+const milestones = [
+  {
+    version: 'v0.1.0',
+    title: '最小 BusyBox 系统',
+    description: '能在 QEMU 中启动，带静态 BusyBox、shell、基础内核服务和文件系统支持。',
+    status: '已发布',
+    state: 'done',
+  },
+  {
+    version: 'v0.2.0',
+    title: 'glibc 动态链接与软件包管理',
+    description: 'glibc 2.44、dpkg、apt、CA 证书、merged-/usr 根文件系统，以及基础 shell 环境。',
+    status: '当前版本',
+    state: 'current',
+  },
+  {
+    version: 'v0.3.0',
+    title: '基础应用与系统管理',
+    description: '开始安装首批应用，加入终端工具，并补齐它们需要的 pty/devpts 和用户/组权限基础。',
+    status: '下一步',
+    state: 'next',
+  },
+  {
+    version: 'v0.4.0',
+    title: '脚本、Web 与开发工具',
+    description: 'Python、Git、Nginx，以及 GCC、Make、CMake、pkg-config 等开发工具。',
+    status: '计划中',
+    state: 'planned',
+  },
+  {
+    version: 'v0.5.0+',
+    title: '发行版功能完善',
+    description: '服务管理、日志、更新与恢复等能力，随内核和用户态一起完善。',
+    status: '计划中',
+    state: 'planned',
+  },
+];
+---
+
+<ol class="roadmap">
+  {
+    milestones.map((milestone) => (
+      <li class:list={['roadmap-item', `is-${milestone.state}`]}>
+        <div class="roadmap-marker" aria-hidden="true">
+          <span />
+        </div>
+        <div class="roadmap-body">
+          <div class="roadmap-head">
+            <span class="roadmap-version">{milestone.version}</span>
+            <span class="roadmap-status">{milestone.status}</span>
+          </div>
+          <h3>{milestone.title}</h3>
+          <p>{milestone.description}</p>
+        </div>
+      </li>
+    ))
+  }
+</ol>

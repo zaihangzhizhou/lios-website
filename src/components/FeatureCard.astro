@@ -1,0 +1,19 @@
+---
+interface Props {
+  index: string;
+  title: string;
+  description: string;
+  meta: string;
+}
+
+const { index, title, description, meta } = Astro.props;
+---
+
+<article class="feature-card">
+  <div class="feature-top">
+    <span class="feature-index">{index}</span>
+    <span class="feature-meta">{meta}</span>
+  </div>
+  <h3>{title}</h3>
+  <p>{description}</p>
+</article>

@@ -1,0 +1,20 @@
+---
+const items = [
+  { label: '最新版本', value: 'v0.2.0', status: '已发布' },
+  { label: '目标平台', value: 'riscv64', status: 'QEMU virt' },
+  { label: '基础用户态', value: 'glibc 2.44', status: 'BusyBox · dpkg · apt' },
+  { label: '许可证', value: 'Apache-2.0', status: '开源' },
+];
+---
+
+<div class="status-grid">
+  {
+    items.map((item) => (
+      <div class="status-card">
+        <small>{item.label}</small>
+        <strong>{item.value}</strong>
+        <div class="status-note">{item.status}</div>
+      </div>
+    ))
+  }
+</div>

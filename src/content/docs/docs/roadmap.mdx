@@ -1,0 +1,47 @@
+---
+title: 路线图
+description: 当前进度，以及从 v0.2.0 到后续版本的安排。
+---
+
+LIOS 按版本分阶段实现。当前最新版本是 v0.2.0，下一阶段是 v0.3.0。
+
+## 版本安排
+
+| 版本    | 目标                       | 状态              |
+| ------- | -------------------------- | ----------------- |
+| v0.1.0  | 最小 BusyBox 系统          | 已发布            |
+| v0.2.0  | glibc 动态链接与软件包管理 | 2026-12-26 已发布 |
+| v0.3.0  | 基础应用与系统管理         | 下一步            |
+| v0.4.0  | 脚本、Web 与开发工具       | 计划中            |
+| v0.5.0+ | 发行版功能完善             | 计划中            |
+
+## v0.2.0 已完成
+
+- glibc 2.44 动态链接运行时和 ELF loader；
+- dpkg 和 apt，dpkg 包数据库已经初始化；
+- CA 证书、Debian archive keyring 和固定 snapshot 软件源；
+- merged-/usr 根文件系统，静态 BusyBox 同时保留；
+- 基础 shell 环境、hostname 和系统身份信息；
+- 不含开发程序的发布基础镜像。
+
+发布文件和验证结果见[发布版本](../releases/)。
+
+## 下一步：v0.3.0
+
+v0.3.0 开始加入应用和系统管理能力：
+
+- 通过 apt 安装的基础应用，包括 Lua、SQLite、curl 和 `openssh-server`；
+- bash、strace、htop、tmux、vim 等终端和管理工具；
+- pty/devpts 和终端 ioctl；
+- 用户/组权限基础，包括补充组和凭证继承；SSH 等服务依赖这些能力。
+
+`openssh-server` 依赖终端和权限相关的改动，在这些基础完成前不预期能通过验证。
+
+## 后续版本
+
+- v0.4.0：Python、Git、Nginx，以及 GCC、Make、CMake、pkg-config 等开发工具。
+- v0.5.0+：服务管理、日志、更新和恢复等发行版能力。
+
+## 原则
+
+基础镜像只保留 bootstrap 组件。普通应用通过 apt 安装，内核 ABI 缺失单独修复，软件包输入固定到同一个 Debian snapshot。

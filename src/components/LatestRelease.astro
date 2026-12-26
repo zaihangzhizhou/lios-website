@@ -1,0 +1,75 @@
+---
+import { url } from '../lib/base';
+
+const release = {
+  version: '0.2.0',
+  tag: 'lios-v0.2.0',
+  title: 'glibc 动态链接与软件包管理',
+  date: '2026-12-26',
+  page: 'https://github.com/zaihangzhizhou/LIOS/releases/tag/lios-v0.2.0',
+  assets: [
+    { name: 'kernel-qemu-virt-riscv.bin', detail: 'RISC-V QEMU virt 使用的 init 内核' },
+    { name: 'rootfs-base.img.xz', detail: '由 make release-base 生成的基础镜像' },
+    { name: 'SHA256SUMS', detail: '内核和基础镜像的 SHA-256 校验和' },
+  ],
+};
+---
+
+<div class="release-grid">
+  <div class="release-copy">
+    <div class="release-meta">
+      <span class="release-badge">最新版本</span>
+      <span>{release.date}</span>
+    </div>
+    <h3>LIOS v{release.version}</h3>
+    <p class="release-subtitle">{release.title}</p>
+    <p>
+      基于静态 BusyBox 镜像，加入 glibc 2.44 动态链接运行时、dpkg、apt、CA 证书和 merged-/usr
+      根文件系统。发布镜像不含 <code>hello</code>、<code>hello-c</code> 等开发程序。
+    </p>
+    <ul class="release-facts">
+      <li>Linux 兼容 ABI，目标平台为 QEMU RISC-V virt</li>
+      <li>dpkg 和 apt 使用固定到 2026-12-22 的 Debian riscv64 snapshot</li>
+      <li>CI 检查：Format Check、Build Check、QEMU Basic Test、Unikernel Examples</li>
+    </ul>
+    <div class="release-actions">
+      <a class="button button-primary" href={release.page} target="_blank" rel="noreferrer">
+        发布说明 <span aria-hidden="true">↗</span>
+      </a>
+      <a class="button button-secondary" href={url('docs/releases/')}>下载</a>
+    </div>
+  </div>
+
+  <div class="release-visual">
+    <img
+      src={url('brand/LIOS.png')}
+      alt="LIOS 标志：企鹅和行星轨道图案，下方是 LIOS 字样"
+      width="1254"
+      height="1254"
+      loading="lazy"
+    />
+    <div class="release-visual-caption">
+      <span>LIOS</span>
+      <span>v{release.version} · RISC-V 64</span>
+    </div>
+  </div>
+</div>
+
+<div class="release-assets">
+  {
+    release.assets.map((asset) => (
+      <a
+        class="release-asset"
+        href={`https://github.com/zaihangzhizhou/LIOS/releases/download/${release.tag}/${asset.name}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        <span class="release-asset-name">{asset.name}</span>
+        <span class="release-asset-detail">{asset.detail}</span>
+        <span class="release-asset-arrow" aria-hidden="true">
+          ↓
+        </span>
+      </a>
+    ))
+  }
+</div>

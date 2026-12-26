@@ -1,0 +1,68 @@
+---
+title: 开发
+description: 本地构建检查、测试入口、CI 任务和提交注意事项。
+---
+
+仓库包含 RISC-V 内核、用户态库、基础根文件系统构建脚本和宿主机侧测试脚本。提交改动时，把内核 ABI、软件包/bootstrap 和文档改动分开。
+
+## 环境
+
+准备工具链：
+
+```bash
+./scripts/setup_env.sh --verify
+```
+
+宿主机依赖和 shell 重启步骤见[构建与启动](../getting-started/)。
+
+## 本地检查
+
+仓库中的格式和构建检查包括：
+
+```bash
+./scripts/format.sh --check
+python3 tests/check-syscall-abi.py
+make kernel-rv
+make -C user
+make -C user clippy
+make clippy
+make doc
+```
+
+QEMU 基础测试和测试入口与构建检查分开：
+
+```bash
+make run-test TEST=basic
+./tests/runners/run-suite-tests.sh
+./tests/runners/run-ltp.sh
+```
+
+`run-suite-tests.sh`、`run-ltp.sh` 和 `qemu-test-report.py` 会调用 Make 测试目标。apt 冒烟测试是直接脚本：
+
+```bash
+./tests/apt/run-apt-update.sh
+./tests/apt/run-apt-install.sh
+./tests/apt/run-apt-online-install.sh
+```
+
+测试套件和 LTP 测试需要 GitHub Release 中的测试根文件系统。apt 冒烟测试使用基础镜像的临时副本，不需要测试根文件系统。Release 资源无法匿名访问时，执行 `gh auth login`，或设置 `GH_TOKEN`/`GITHUB_TOKEN`。
+
+## CI
+
+当前 CI 有四个任务：
+
+- **Format Check**：检查系统调用 ABI 和代码格式。
+- **Build Check**：构建内核和用户态，运行 Clippy 和文档检查。
+- **QEMU Basic Test**：在测试根文件系统上运行 OSCOMP basic 测试。
+- **QEMU Unikernel Examples**：运行示例应用的冒烟测试。
+
+## 改动约定
+
+- 内核 ABI 和 syscall 修复与软件包/bootstrap 改动分开提交。
+- 普通应用不加入 `scripts/apps/base.list`，通过 apt 安装。
+- 软件包版本和校验值保持固定。
+- 不提交构建产物、日志、临时镜像和生成的测试数据。
+- 用户可见的行为变化要同步更新对应文档。
+
+开发进度见[路线图](../roadmap/)，问题和讨论见
+[问题列表](https://github.com/zaihangzhizhou/LIOS/issues)。

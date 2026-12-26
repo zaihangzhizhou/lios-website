@@ -1,0 +1,22 @@
+---
+import { url } from '../lib/base';
+---
+
+<footer class="sl-footer">
+  <div class="sl-footer-inner">
+    <a class="sl-footer-brand" href={url('')}>
+      <img src={url('brand/lios-mark.png')} alt="" width="24" height="24" />
+      <span>LIOS · RISC-V 64 位宏内核操作系统</span>
+    </a>
+    <nav class="sl-footer-links" aria-label="文档页脚">
+      <a href={url('docs/releases/')}>发布版本</a>
+      <a href={url('docs/roadmap/')}>路线图</a>
+      <a href="https://github.com/zaihangzhizhou/LIOS" target="_blank" rel="noreferrer">GitHub ↗</a>
+      <a
+        href="https://github.com/zaihangzhizhou/LIOS/blob/main/LICENSE"
+        target="_blank"
+        rel="noreferrer">许可证 ↗</a
+      >
+    </nav>
+  </div>
+</footer>

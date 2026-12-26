@@ -1,0 +1,73 @@
+---
+title: 构建与启动
+description: 从源码构建 LIOS 基础镜像，并在 QEMU RISC-V virt 中启动。
+---
+
+以下步骤适用于 Ubuntu/Debian 宿主机，目标平台为 QEMU `virt` 上的 `riscv64`。
+
+## 依赖
+
+- Linux 宿主机，已经安装 Rustup。
+- RISC-V QEMU（`qemu-system-riscv64`）。
+- `make`、`cmake`、`gcc`、`pkg-config`、`libclang-dev` 等构建工具和头文件。
+- 构建基础应用 overlay 需要 `dpkg-deb`。
+- 镜像和测试盘工具需要 `e2fsprogs`、`dosfstools` 和 `xz`。
+
+Ubuntu/Debian 上可以安装这些包：
+
+```bash
+sudo apt-get install -y \
+  build-essential cmake pkg-config libclang-dev \
+  qemu-system-misc xz-utils e2fsprogs dosfstools dpkg gh curl ca-certificates
+```
+
+`gh` 只在下载无法匿名访问的 GitHub Release 时需要。没有 `gh` 时，可以用 `curl` 配合
+`GH_TOKEN` 环境变量。
+
+## 获取源码和工具链
+
+```bash
+git clone https://github.com/zaihangzhizhou/LIOS.git
+cd LIOS
+./scripts/setup_env.sh --verify
+```
+
+`setup_env.sh` 会安装固定版本的 Rust nightly、RISC-V target 和组件，以及带校验值的 riscv64 musl
+和 glibc 交叉工具链。它还会检查宿主机依赖，并把工具链路径写入 shell 配置。脚本完成后重新打开
+shell。
+
+## 构建和启动
+
+```bash
+make
+```
+
+默认目标会构建 init 应用和开发用基础镜像，然后启动 QEMU。第一次运行会生成 `rootfs-base.img`；输入没有变化时，后续运行会复用已有镜像。
+
+常用目标：
+
+```bash
+make kernel-rv        # 构建 init 内核，并复制到 ./kernel-rv
+make base_img         # 显式生成开发用基础镜像
+make release-base     # 生成不含 hello、hello-c 的 rootfs-base-release.img
+make -B base_img      # 强制重建基础镜像
+```
+
+客户机启动后会进入 BusyBox 的 root shell，提示符为 `root@lios:~#`。进入系统后的操作见[使用指南](../user-guide/)。
+
+## 运行测试
+
+```bash
+make run-test TEST=basic
+```
+
+basic 测试使用下载的测试根文件系统。测试镜像位于私有 Release；首次使用时需要执行 `gh auth login`，或设置 `GH_TOKEN`/`GITHUB_TOKEN`。缺少 `rootfs-test.img` 时，测试目标会下载它，并创建 `vfat.img` 作为测试数据盘。
+
+其他测试入口、CI 检查和 apt 测试见[开发](../development/)。
+
+## 下一步
+
+- [架构](../architecture/)：内核、ABI、用户态和根文件系统。
+- [构建系统](../build-system/)：Make 目标和镜像边界。
+- [软件包管理](../package-management/)：在客户机中安装软件包。
+- [发布版本](../releases/)：使用 v0.2.0 的发布文件。

@@ -1,0 +1,276 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import ArchitectureDiagram from '../components/ArchitectureDiagram.astro';
+import DocumentationCard from '../components/DocumentationCard.astro';
+import FeatureCard from '../components/FeatureCard.astro';
+import LatestRelease from '../components/LatestRelease.astro';
+import ProjectStatus from '../components/ProjectStatus.astro';
+import QuickStart from '../components/QuickStart.astro';
+import RoadmapTimeline from '../components/RoadmapTimeline.astro';
+import TerminalBlock from '../components/TerminalBlock.astro';
+import { url } from '../lib/base';
+
+const features = [
+  {
+    index: '01',
+    meta: 'ABI',
+    title: 'Linux 兼容 ABI',
+    description:
+      '用 Rust 编写的宏内核，实现进程、线程、信号、定时器、VFS、文件描述符和基础网络等系统调用接口。',
+  },
+  {
+    index: '02',
+    meta: '软件包',
+    title: 'dpkg 与 apt',
+    description:
+      '用户态包含 dpkg 和 apt。软件包来自固定日期的 Debian riscv64 snapshot，输入文件带校验和。',
+  },
+  {
+    index: '03',
+    meta: '运行时',
+    title: '静态 BusyBox + glibc 2.44',
+    description:
+      'BusyBox 提供基础 shell 和工具，glibc 2.44 提供动态链接运行时和 ELF 加载，用来运行依赖 glibc 的 Debian 程序。',
+  },
+  {
+    index: '04',
+    meta: '根文件系统',
+    title: 'merged-/usr 根文件系统',
+    description: '基础镜像使用 merged-/usr 布局，dpkg 记录的文件路径、符号链接和包归属保持一致。',
+  },
+  {
+    index: '05',
+    meta: '镜像',
+    title: '发布镜像不含开发程序',
+    description:
+      '基础镜像只放启动和包管理需要的组件。hello、hello-c 等开发程序只进入开发镜像，发布镜像会排除。',
+  },
+  {
+    index: '06',
+    meta: '平台',
+    title: 'QEMU RISC-V virt',
+    description:
+      '目前只支持 QEMU 的 RV64 virt 平台。构建由 Makefile 驱动，CI 运行基础测试和 Unikernel 示例。',
+  },
+];
+
+const docs = [
+  {
+    title: '构建与启动',
+    description: '安装工具链，构建基础镜像，在 QEMU 中启动 LIOS。',
+    href: url('docs/getting-started/'),
+    tag: '入门',
+  },
+  {
+    title: '架构',
+    description: '内核模块、Linux ABI、用户态库和根文件系统的层次。',
+    href: url('docs/architecture/'),
+    tag: '系统',
+  },
+  {
+    title: '构建系统',
+    description: 'Make 目标、镜像边界、基础应用构建器和发布镜像。',
+    href: url('docs/build-system/'),
+    tag: '构建',
+  },
+  {
+    title: '软件包管理',
+    description: 'dpkg、apt、glibc 和固定 Debian snapshot 的用法。',
+    href: url('docs/package-management/'),
+    tag: '软件包',
+  },
+  {
+    title: '发布版本',
+    description: '下载 v0.2.0 发布文件，查看验证结果和已知限制。',
+    href: url('docs/releases/'),
+    tag: '下载',
+  },
+  {
+    title: '路线图',
+    description: 'v0.2.0 完成了什么，以及后续应用和系统管理的计划。',
+    href: url('docs/roadmap/'),
+    tag: '计划',
+  },
+];
+---
+
+<SiteLayout
+  title="RISC-V 64 位宏内核操作系统"
+  description="LIOS 是一个面向 RISC-V 64 位的宏内核操作系统，用 Rust 编写，内核实现 Linux 兼容 ABI，用户态使用 BusyBox、glibc、dpkg 和 apt。"
+>
+  <main id="main">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            v0.2.0 · glibc 动态链接与软件包管理
+          </div>
+          <h1>
+            RISC-V 宏内核<br />
+            <span>运行 Debian 用户态</span>
+          </h1>
+          <p class="hero-copy-text">
+            LIOS 是面向 RISC-V 64 位的宏内核操作系统，基于 MeteorOS 改进，目前运行在 QEMU virt
+            上。内核实现 Linux 兼容的系统调用 ABI；用户态由静态 BusyBox、动态 glibc 2.44、dpkg 和
+            apt 组成。
+          </p>
+          <div class="hero-buttons">
+            <a class="button button-primary" href={url('docs/releases/')}>
+              下载 v0.2.0 <span aria-hidden="true">↓</span>
+            </a>
+            <a class="button button-secondary" href={url('docs/')}>阅读文档</a>
+            <a
+              class="button button-quiet"
+              href="https://github.com/zaihangzhizhou/LIOS"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GitHub <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <ul class="hero-meta" aria-label="项目基本信息">
+            <li>RV64</li>
+            <li>QEMU virt</li>
+            <li>Rust 内核</li>
+            <li>Apache-2.0</li>
+          </ul>
+        </div>
+        <div class="hero-visual">
+          <TerminalBlock />
+        </div>
+      </div>
+    </section>
+
+    <section class="snapshot" aria-label="项目状态">
+      <div class="container">
+        <ProjectStatus />
+      </div>
+    </section>
+
+    <section class="section section-alt" id="release">
+      <div class="container">
+        <div class="section-heading">
+          <div class="section-kicker">版本</div>
+          <h2>v0.2.0 已发布</h2>
+          <p>v0.2.0 完成了 glibc 动态链接和软件包管理的 bootstrap。</p>
+        </div>
+        <LatestRelease />
+      </div>
+    </section>
+
+    <section class="section" id="capabilities">
+      <div class="container">
+        <div class="section-heading">
+          <div class="section-kicker">特性</div>
+          <h2>内核与用户态</h2>
+          <p>
+            内核提供 Linux 兼容 ABI，用户态使用 Debian
+            软件包。基础镜像只保留启动和安装软件包需要的组件。
+          </p>
+        </div>
+        <div class="feature-grid">
+          {features.map((feature) => <FeatureCard {...feature} />)}
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="architecture">
+      <div class="container">
+        <div class="section-heading">
+          <div class="section-kicker">设计</div>
+          <h2>系统结构</h2>
+          <p>
+            内核向上提供 Linux 兼容 ABI；用户态由 BusyBox、glibc、dpkg 和 apt 组成，普通应用通过 apt
+            安装。
+          </p>
+        </div>
+        <ArchitectureDiagram />
+        <div class="section-link">
+          <a class="button button-secondary" href={url('docs/architecture/')}>
+            查看架构说明 <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="roadmap">
+      <div class="container roadmap-layout">
+        <div class="section-heading">
+          <div class="section-kicker">计划</div>
+          <h2>下一步是 v0.3.0</h2>
+          <p>
+            v0.2.0 完成了 glibc 和包管理的基础。v0.3.0 开始迁移基础应用，并补齐终端和权限相关支持。
+          </p>
+          <div class="roadmap-links">
+            <a class="button button-secondary" href={url('docs/roadmap/')}>
+              查看路线图 <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+        <RoadmapTimeline />
+      </div>
+    </section>
+
+    <section class="section section-alt" id="quickstart">
+      <div class="container quick-grid">
+        <div class="section-heading">
+          <div class="section-kicker">构建</div>
+          <h2>从源码构建并启动</h2>
+          <p>下列命令适用于 Ubuntu/Debian 宿主机。宿主机依赖和完整步骤见构建与启动文档。</p>
+          <a class="button button-primary" href={url('docs/getting-started/')}>
+            完整构建说明 <span aria-hidden="true">→</span>
+          </a>
+        </div>
+        <div>
+          <QuickStart />
+          <p class="quick-note">
+            <code>setup_env.sh</code> 会把工具链路径写入 shell 配置。重新打开 shell 后再运行
+            <code>make</code>。第一次构建会生成 <code>rootfs-base.img</code>，默认目标随后启动
+            QEMU。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="documentation">
+      <div class="container">
+        <div class="section-heading">
+          <div class="section-kicker">参考</div>
+          <h2>文档</h2>
+        </div>
+        <div class="doc-grid">
+          {docs.map((doc) => <DocumentationCard {...doc} />)}
+        </div>
+      </div>
+    </section>
+
+    <section class="section cta-section">
+      <div class="container cta-panel">
+        <div>
+          <div class="section-kicker">仓库</div>
+          <h2>源码与发布</h2>
+          <p>源码、发布文件、issue 和开发记录都在 LIOS 仓库。</p>
+        </div>
+        <div class="cta-actions">
+          <a
+            class="button button-primary"
+            href="https://github.com/zaihangzhizhou/LIOS"
+            target="_blank"
+            rel="noreferrer"
+          >
+            查看仓库 <span aria-hidden="true">↗</span>
+          </a>
+          <a
+            class="button button-secondary"
+            href="https://github.com/zaihangzhizhou/LIOS/releases"
+            target="_blank"
+            rel="noreferrer"
+          >
+            全部版本 <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

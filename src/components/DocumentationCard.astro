@@ -1,0 +1,17 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  href: string;
+  tag?: string;
+}
+
+const { title, description, href, tag = '文档' } = Astro.props;
+---
+
+<a class="doc-card" href={href}>
+  <div class="section-kicker">{tag}</div>
+  <h3>{title}</h3>
+  <p>{description}</p>
+  <div class="doc-arrow">查看 <span aria-hidden="true">→</span></div>
+</a>

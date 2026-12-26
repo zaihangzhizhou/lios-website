@@ -1,0 +1,87 @@
+---
+title: 构建系统
+description: Make 目标、镜像边界、发布镜像和测试入口。
+---
+
+顶层 Makefile 是构建、测试和发布入口；RootFS、配置、QEMU 和测试规则拆分在 `scripts/make/*.mk`
+中。
+
+## 常用目标
+
+| 目标                                                | 作用                                                        |
+| --------------------------------------------------- | ----------------------------------------------------------- |
+| `make`                                              | 构建默认 init 应用，必要时生成开发用基础镜像，然后启动 QEMU |
+| `make build`                                        | 构建选中的应用二进制                                        |
+| `make kernel-rv`                                    | 构建 init 内核，并把结果复制到 `kernel-rv`                  |
+| `make user_apps`                                    | 构建 `user/` 下的 Rust 和 C 用户程序                        |
+| `make base_img`                                     | 生成开发用基础镜像 `rootfs-base.img`                        |
+| `make release-base`                                 | 生成不含开发程序的 `rootfs-base-release.img`                |
+| `make rootfs-test.img`                              | 下载并解压测试根文件系统                                    |
+| `make vfat.img`                                     | 生成测试数据盘                                              |
+| `make run-test TEST=basic`                          | 用测试根文件系统构建并运行测试程序                          |
+| `make run-test-shell`                               | 启动测试 shell                                              |
+| `make build-test-shell`                             | 构建支持 shell 的测试程序                                   |
+| `make fmt`、`make fmt_c`                            | 运行 Rust 和 C 格式化工具                                   |
+| `make clippy`、`make doc`、`make doc_check_missing` | 运行 Rust 代码和文档检查                                    |
+| `make clean`                                        | 清理用户程序、Rust 和应用构建产物                           |
+
+默认目标是 `all`，会运行默认应用。应用构建模式由 `MODE=release` 选择（默认），也支持
+`MODE=debug`。
+
+## 基础镜像边界
+
+`make base_img` 会把 `user/target/bin/` 下的程序装进基础镜像。它依赖 `user_apps`，默认生成
+`rootfs-base.img`。输出路径跟随 `DISK_IMG`，例如：
+
+```bash
+make base_img DISK_IMG=build/custom.img
+```
+
+`make release-base` 使用 `INCLUDE_USER_APPS=0` 运行 `scripts/build_base.sh`，把基础根文件系统暂存到
+`RELEASE_ROOT`（默认 `build/base-release-root`），生成 `RELEASE_IMG`（默认
+`rootfs-base-release.img`），并检查 `hello`、`hello-c` 不存在。它不依赖 `user_apps`。
+
+当 `rootfs-base.img` 存在，并且比 `scripts/build_base.sh`、`user/target/bin` 和 `scripts/apps`
+新时，开发镜像会被认为是最新的。用 `make -B base_img` 可以强制重建。
+
+## 基础应用构建器
+
+基础镜像由 `scripts/apps/base.list` 中的组件列表组装：
+
+```text
+busybox
+glibc
+dpkg
+apt
+```
+
+每个应用在 `scripts/apps/<name>/build.sh` 下有构建器。构建器把文件放到
+`build/apps/<name>/rootfs`，由 `scripts/build_base.sh` 合并到根文件系统。BusyBox 是静态构建，
+glibc 提供动态运行时，dpkg 和 apt 负责软件包管理。
+
+软件包版本、下载地址和校验值固定在构建器输入中，对应到 Debian snapshot。软件包集合和客户机中的用法见[软件包管理](../package-management/)。
+
+## Makefile 结构
+
+```text
+Makefile
+scripts/make/
+├── config.mk     # 应用、平台和工具链配置
+├── features.mk   # 内核和应用特性解析
+├── utils.mk      # 颜色和命令辅助
+├── build.mk      # 应用构建规则
+├── build_c.mk    # C 应用和 axlibc 规则
+├── cargo.mk      # Cargo 构建、clippy 和文档辅助
+├── qemu.mk       # QEMU 参数和运行辅助
+├── rootfs.mk     # 镜像和测试数据盘目标
+└── test.mk       # 测试应用目标
+```
+
+`scripts/setup_env.sh` 准备固定版本的 Rust 和交叉编译工具链。宿主机依赖和完整设置步骤见[构建与启动](../getting-started/)。
+
+## 测试入口
+
+`make run-test` 和 `make run-test-shell` 使用测试镜像。测试套件和 LTP 测试由
+`tests/runners/run-suite-tests.sh`、`tests/runners/run-ltp.sh` 和
+`tests/runners/qemu-test-report.py` 驱动。apt 检查是 `tests/apt/` 下的直接脚本，没有 Make
+包装目标；见[开发](../development/)。

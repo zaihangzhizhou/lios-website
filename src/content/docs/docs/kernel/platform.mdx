@@ -1,0 +1,92 @@
+---
+title: 平台与设备
+description: QEMU virt 平台、启动流程、时间、中断和驱动层。
+---
+
+LIOS 当前只支持 QEMU 的 RISC-V 64 位 `virt` 机器。`axhal` 提供启动、平台内存、控制台、时间和
+中断接口，`axruntime` 完成初始化，`axdriver` 探测设备，`axconfig` 保存编译进内核的平台参数。
+
+## 模块
+
+| 模块        | 作用                                                              |
+| ----------- | ----------------------------------------------------------------- |
+| `axconfig`  | 平台常量和配置生成                                                |
+| `axhal`     | 启动入口、RISC-V 上下文与陷阱、控制台、时间、中断、内存区域和 SMP |
+| `axruntime` | 初始化和陷阱处理实现                                              |
+| `axdriver`  | 总线探测和设备容器                                                |
+| `axdisplay` | 直接写帧缓冲的显示抽象                                            |
+
+## 平台参数
+
+平台参数在构建时由 `kernel/modules/axconfig/src/platform/qemu-virt-riscv.toml`、
+`defconfig.toml` 和 `SMP` 生成到 `config_qemu_virt_riscv.rs`。
+
+| 项目         | 值                                               |
+| ------------ | ------------------------------------------------ |
+| 物理内存     | 从 `0x8000_0000` 开始，大小 1 GiB                |
+| 内核映像     | 物理 `0x8020_0000`，虚拟 `0xffff_ffc0_8020_0000` |
+| 线性映射偏移 | `0xffff_ffc0_0000_0000`                          |
+| 任务栈       | 256 KiB                                          |
+| 时钟         | 10 MHz 计数器，100 Hz tick                       |
+| 默认 SMP     | 1                                                |
+
+MMIO 区域包括 PLIC（`0x0c00_0000`）、UART（`0x1000_0000`）、8 个 virtio-mmio 槽位和 PCIe
+ECAM。QEMU 默认使用 `-bios default` 启动 OpenSBI，内核通过 SBI 访问控制台、定时器和关机功能。
+
+## 启动流程
+
+1. QEMU 从 `0x8020_0000` 进入 `_start`，此时 `a0` 是 hartid，`a1` 是设备树地址。
+2. `_start` 建立启动栈和初始 Sv39 页表，打开 MMU，切换到高地址线性映射后跳到 `rust_entry`。
+3. `rust_entry` 清空 BSS，初始化每 CPU 数据和陷阱向量，调用 `rust_main`。
+4. `rust_main` 初始化日志、内存管理、调度器，探测设备并按启用的 feature 初始化根文件系统、网络
+   和显示，然后启动次级 CPU、初始化中断，进入应用 `main`。
+
+初始页表只覆盖引导阶段；启用 `axmm` 后，内核地址空间由 `KERNEL_SPACE` 管理，见
+[内存管理](memory/)。
+
+## 时间和中断
+
+单调时间来自 RISC-V 的 `time` 计数器，频率为 10 MHz。一次性定时器通过 SBI 设置，运行时以
+100 Hz 的 tick 驱动睡眠、超时和调度检查。墙钟时间使用构建期的 `AX_TIME` 计算偏移；没有提供
+`AX_TIME` 时回落到单调时钟。
+
+控制台通过 SBI 的 legacy `console_putchar` 和 `console_getchar` 访问，关机通过 SBI
+`system_reset` 完成。内核处理软件中断、定时器中断和外部中断；软件中断用于延迟的重调度检查，
+定时器中断推进调度和超时。
+
+## 设备和驱动
+
+`axdriver::init_drivers` 按启用的驱动 feature 探测设备，把结果放入 `AllDevices` 的 block、net
+和 display 容器：
+
+| 类别    | 当前驱动         | 上层        |
+| ------- | ---------------- | ----------- |
+| block   | virtio-blk       | `axfs`      |
+| net     | virtio-net       | `axnet`     |
+| display | virtio-gpu，可选 | `axdisplay` |
+
+构建还提供 ramdisk、ixgbe 和 bcm2835-sdhci 等可选驱动 feature。Makefile 默认
+`BUS=mmio`，QEMU 使用 virtio-mmio 设备；`BUS=pci` 时使用 PCI 探测和 virtio-pci 设备。当前
+MMIO 探测遍历 `axconfig` 中固定的 8 个 virtio-mmio 槽位，没有解析设备树。
+
+`AllDevices` 是设备容器的集合。文件系统会检查所有块设备来选择根文件系统（见
+[文件系统与 VFS](filesystem/)），网络和显示初始化各取第一个设备。显示子系统只提供帧缓冲信息和
+刷新；当前默认镜像未启用 `display` feature，需要 QEMU 的 virtio-gpu。
+
+SMP 构建会通过 SBI HSM 扩展启动次级 CPU，入口是 `_start_secondary`。当前默认构建为
+`SMP=1`，运行队列仍是全局锁，见[进程与任务](process/)。
+
+## 验证
+
+CI 的 `qemu-unikernel` 任务构建并运行 hello、mm、thread、timer 和 HTTP 示例；HTTP 示例还会
+通过 QEMU 用户网络验证收包和发包。`unikernel_fs` 需要块设备镜像，不在 CI 中运行。测试入口见
+[测试与验证](../testing/)。
+
+## 限制
+
+- 只支持 QEMU virt、RISC-V 64 位；没有硬件板卡支持。
+- 物理内存容量在平台配置中固定为 1 GiB，改变 QEMU 内存大小需要重新生成配置。
+- MMIO 设备探测依赖固定的 virtio-mmio 槽位，没有设备树解析。
+- PLIC 的逐 IRQ 路由和屏蔽尚未实现；外部中断目前统一按 IRQ 0 分发。
+- 默认构建只有一个 CPU，次级 CPU 只在启用 `smp` feature 时启动。
+- 显示功能默认未启用；启用时需要 virtio-gpu。

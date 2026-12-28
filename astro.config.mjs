@@ -69,6 +69,9 @@ export default defineConfig({
             { label: '进程与任务', link: '/docs/kernel/process/' },
             { label: '系统调用与 ABI', link: '/docs/kernel/syscall/' },
             { label: '文件系统与 VFS', link: '/docs/kernel/filesystem/' },
+            { label: '文件描述符与 I/O', link: '/docs/kernel/fd-io/' },
+            { label: '网络', link: '/docs/kernel/network/' },
+            { label: '平台与设备', link: '/docs/kernel/platform/' },
           ],
         },
         {

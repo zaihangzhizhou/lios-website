@@ -1,0 +1,92 @@
+---
+title: 网络
+description: 网络设备、smoltcp 协议栈、TCP/UDP socket、回环和 DNS。
+---
+
+网络子系统由 `axnet` 提供，协议栈使用 smoltcp。`axdriver` 提供 virtio-net 设备，`axfilelike` 把
+TCP 和 UDP socket 包装成文件对象，系统调用通过文件描述符访问网络。当前实现使用 IPv4 和单网卡。
+文件描述符层见[文件描述符与 I/O](fd-io/)。
+
+## 模块
+
+| 模块                     | 作用                                       |
+| ------------------------ | ------------------------------------------ |
+| `axnet`                  | 接口初始化、TCP/UDP socket、DNS 和轮询入口 |
+| `axnet::smoltcp_impl`    | smoltcp 接口、socket 集、监听表和回环状态  |
+| `axfilelike::impls::net` | `Socket` 和 `SocketPairEnd` 适配           |
+| `axsyscall::abi::net`    | socket 系统调用和 `sockaddr` 转换          |
+| `axdriver`               | 网卡探测；当前使用 virtio-net              |
+
+## 初始化和收包
+
+`axruntime` 在初始化阶段调用 `axnet::init_network`，从 `axdriver` 收到的设备中取第一个网卡作为
+`eth0`。接口地址和默认网关从构建期的 `AX_IP` 和 `AX_GW` 读取，默认使用 `10.0.2.15/24` 和
+`10.0.2.2`。初始化还会把 `127.0.0.1/8` 加入接口；发往 `127/8` 的帧通过 `LOOPBACK_QUEUE`
+重新注入接收路径，不经过真实网卡。
+
+`init_network` 启动一个内核任务，循环调用 `poll_interfaces` 和 `yield_now`。协议栈收包、TCP
+状态推进和发送队列处理由这个任务完成。`poll_interfaces` 还会唤醒等待 accept 的任务。
+
+当前只有一个网络接口。Makefile 的 `NET`、`NET_DEV`、`IP` 和 `GW` 影响 QEMU 设备参数和内核的
+接口配置；QEMU 默认使用 `NET_DEV=user` 和 `10.0.2.0/24` 网段。
+
+## 核心状态
+
+- `ETH0`：smoltcp 接口、以太网地址、IP 地址和网关。
+- `SOCKET_SET`：smoltcp socket 集合；TCP 和 UDP 对象通过 `SocketHandle` 引用它。
+- `LISTEN_TABLE`：按端口索引的 TCP 监听表，保存未完成的连接。
+- `LOOPBACK_TCP`、`LOOPBACK_DATA`、`LOOPBACK_CLOSED` 和 `LOOPBACK_UDP`：回环 TCP/UDP 的
+  待处理连接、数据和关闭通知。
+- `LOOPBACK_QUEUE`：回环帧的重注入队列。
+
+## Socket 模型
+
+`axnet` 提供 `TcpSocket` 和 `UdpSocket`：
+
+- TCP socket 状态为 Closed、Busy、Connecting、Connected 和 Listening。监听表按端口保存监听项，
+  SYN 队列容量为 512；`accept` 从中取出已连接的 socket。
+- UDP socket 使用 smoltcp 的 UDP socket，支持 `bind`、`send_to`、`recv_from` 和 `connect`，
+  未绑定的发送会自动分配临时端口。
+- TCP 的收发缓冲区各为 64 KiB；UDP 的收发缓冲区各为 64 KiB，包元数据有 8 项。
+
+`axfilelike::Socket` 按 `socket(domain, type)` 创建后端：`AF_INET` 加 `SOCK_STREAM` 使用 TCP，
+`AF_INET` 加 `SOCK_DGRAM` 使用 UDP。`socket()` 只支持 `AF_INET`；`AF_INET6` 返回
+`EAFNOSUPPORT`，其他地址族和 socket 类型在创建时返回错误。当前没有 raw socket 或 ICMP socket
+的用户接口。
+
+`socketpair` 支持 `AF_UNIX` 的 stream、datagram 和 seqpacket 类型，但端点是两个管道
+（`SocketPairEnd`），不是完整的 UNIX socket 实现。
+
+## 系统调用
+
+网络调用包括 `socket`、`socketpair`、`bind`、`listen`、`accept`、`accept4`、`connect`、
+`sendto`、`recvfrom`、`sendmsg`、`recvmsg`、`setsockopt`、`getsockopt`、`getsockname`、
+`getpeername` 和 `shutdown`。
+
+普通 socket 操作通过 fd 表和 `FileOps` 进入 `axfilelike::Socket`，再进入 `axnet` 的 TCP 或 UDP
+实现。`read` 和 `write` 分别映射到 `recv` 和 `send`，非阻塞模式和收发超时由文件层与 socket 层
+处理。socket 选项处理覆盖缓冲区大小、收发超时、`TCP_NODELAY`、`IP_TOS`、组播成员和常见
+`SOL_SOCKET` 查询；`SO_REUSEADDR` 只记录值，绑定不检查 TIME_WAIT 的所有权。
+
+## DNS
+
+`axnet::dns_query` 通过 smoltcp 的 DNS socket 发起 A 查询，服务器固定为 `8.8.8.8`。该接口由
+`lios-api` 和 `axstd` 的地址解析使用；C 用户态程序通常使用 glibc 自带的解析器，通过 UDP socket
+访问 DNS。内核不解析 `/etc/resolv.conf`。
+
+## 验证
+
+CI 的 `qemu-unikernel` 任务会构建 HTTP 示例，并通过 QEMU 端口转发访问 `/`、`/health` 和不存在的
+路径。完整测试入口见[测试与验证](../testing/)。
+
+网络相关的 `netperf`、`iperf` 位于非 LTP 测试套件中，LTP extended/full 也包含网络用例；这些需要
+本地测试镜像。
+
+## 限制
+
+- 启动时需要至少一个网卡，当前只使用第一个设备，只有一个 `eth0`。
+- 只有 IPv4；`AF_INET6` 返回 `EAFNOSUPPORT`，没有 raw、ICMP 或 netlink 用户接口。
+- 没有 DHCP 或运行时地址、路由配置，地址和网关来自构建参数。
+- 没有完整 UNIX socket 实现；只有基于管道的 `socketpair`。
+- DNS 服务器固定为 `8.8.8.8`，只发起 A 查询。
+- `SO_REUSEADDR` 和 `IP_TOS` 只记录值；`listen` 的 backlog 参数没有使用，SYN 队列固定为 512。

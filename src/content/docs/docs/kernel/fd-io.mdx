@@ -1,0 +1,96 @@
+---
+title: 文件描述符与 I/O
+description: 文件描述符表、file-like 对象、管道、stdio 和 select/poll。
+---
+
+文件描述符把进程看到的整数 fd 映射到 file-like 对象。`axfd` 定义描述符表、`File` 和 I/O
+接口，`axfilelike` 提供文件、管道、stdio、socket 和 socketpair 后端。系统调用按 fd 找到文件
+对象，再按对象分派操作。文件系统对象和 socket 对象分别见[文件系统与 VFS](filesystem/)和
+[网络](network/)。
+
+## 模块
+
+| 模块              | 作用                                                              |
+| ----------------- | ----------------------------------------------------------------- |
+| `axfd`            | `FdTable`、`FdEntry`、`File`、`OpenFlags`、`FileOps` 和 `PollOps` |
+| `axfilelike`      | `openat` 等公共 API 和各 I/O 后端                                 |
+| `axprocess::poll` | `pselect6`、`ppoll` 的 fd 就绪扫描和等待                          |
+| `axsyscall::abi`  | 文件描述符、I/O、select 和 socket 系统调用                        |
+
+## 文件描述符表
+
+`ProcessData.fd_table` 是每个进程的 `FdTable`，线程共享同一张表。`FdEntry` 保存 `Arc<File>` 和
+`cloexec` 标志。`fork` 用 `deep_clone` 复制表项，父子进程的 fd 指向同一批 `File`；`dup` 和
+`dup3` 也在同一表内复用或插入文件对象，因此共享文件状态。
+
+表最多 1024 项，`RLIMIT_NOFILE` 的软限制可以进一步限制可用数量。`add_file` 使用最低空闲槽位，
+`dup3` 使用指定 fd，`fcntl` 的 `F_DUPFD*` 从指定下界开始寻找空闲 fd。`close` 释放槽位并收缩
+`max_fd`；`execve` 关闭带 `CLOEXEC` 标志的 fd，进程退出时清空整张表。初始进程在创建时通过
+`stdio_table()` 把 stdin 安装到 0，把 stdout 安装到 1 和 2；后续进程通过 `fork` 复制这张表。
+
+## 文件对象
+
+`File` 持有 `Arc<dyn FileOps>`，提供读写、偏移读写、非阻塞模式、`poll_ops` 和 `as_any`。
+`read_user` 和 `write_user` 按用户缓冲区的页切片依次调用后端，遇到短返回时停止。
+
+`FileOps` 包含可读写状态、读写、偏移读写、非阻塞模式和 `poll_ops`。`PollOps` 提供可读或可写
+数量、挂断状态和等待事件。文件系统操作放在 `FsFileOps`，socket 操作放在 `SocketOps`，通过
+`as_any` 向下转型使用。这样通用接口只包含各类文件共享的操作。
+
+系统调用先把用户缓冲区翻译为 `UserBuffer`，再交给 `File`；`FileOps` 只处理内核字节切片，用户
+地址翻译和 `EFAULT` 留在 `axsyscall` 和 `axmm`。
+
+## 后端
+
+| 后端              | 实现                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| `FsFile`          | 包装 `axfs::vfs::InodeFile`，读写前检查打开模式对应的能力；常规文件只记录 `O_NONBLOCK` |
+| `Pipe`            | 64 KiB 环形缓冲区，阻塞读写使用等待队列，支持 `O_NONBLOCK`、EOF 和 `EPIPE`             |
+| `Stdin`、`Stdout` | 控制台输入输出                                                                         |
+| `Socket`          | 包装 `axnet` 的 TCP 或 UDP socket                                                      |
+| `SocketPairEnd`   | 两个管道组成的 `AF_UNIX` socketpair 端点                                               |
+
+管道读写会检查信号，存在待处理信号时返回 `EINTR`；所有写端关闭后读返回 0，所有读端关闭后写返回
+`EPIPE`。`pipe2` 支持 `O_NONBLOCK` 和 `O_CLOEXEC`。stdio 通过 `axhal` 的控制台读写工作，
+`ioctl` 可以切换原始输入模式。
+
+## 调用路径
+
+```text
+read(fd, buf, len)
+  -> current_process().fd_table.get_file(fd)
+  -> axmm::try_translated_byte_buffer_write(token, buf, len)
+  -> File::read_user(UserBuffer)
+  -> FileOps::read(&mut [u8])
+  -> FsFile / Pipe / Socket
+```
+
+`read`、`write`、`readv`、`writev`、`pread64` 和 `pwrite64` 共用这条路径；`lseek` 通过
+`FsFileOps::seek` 修改文件状态。`fstat` 对管道返回合成的属性，`ftruncate` 只对文件系统后端可用。
+
+`pselect6` 和 `ppoll` 把用户参数转换为 `axprocess::poll::PollRequest`，由 `poll::wait` 扫描
+`PollOps`。没有就绪项时，等待循环让出 CPU 并等待中断，超时后返回 0；待处理信号会把等待中断为
+`EINTR`。`pselect6` 的 except 集合不处理，两个调用的信号屏蔽参数也没有处理。
+
+## 系统调用
+
+- 描述符：`openat`、`close`、`dup`、`dup3`、`fcntl`。
+- 读写：`read`、`write`、`readv`、`writev`、`pread64`、`pwrite64`、`lseek`。
+- 管道和多路等待：`pipe2`、`pselect6`、`ppoll`。
+- 文件状态：`fstat`、`ftruncate`。
+- `ioctl` 支持终端属性、窗口大小、前台进程组、`FIONREAD`、`FIONBIO`、`FIOASYNC` 和 RTC
+  时间读取等有限请求；`FIOASYNC` 不建立异步 I/O。
+
+## 验证
+
+OSCOMP basic 包含 `close_test`、`dup_test`、`dup2_test`、`pipe_test`、`read_test` 和
+`write_test`。执行方式见[测试与验证](../testing/)。
+
+## 限制
+
+- fd 表固定 1024 项，管道缓冲区固定 64 KiB。
+- 只有 `pselect6` 和 `ppoll`，没有 epoll；`pselect6` 的 except 集合和两个调用的信号屏蔽参数
+  未处理。
+- 没有文件锁语义：`F_SETLK`、`F_SETLKW` 不建立锁，`F_GETLK` 返回 `F_UNLCK`。
+- 常规文件的 `O_NONBLOCK` 只记录标志；`FIOASYNC` 不建立异步 I/O。
+- 没有终端复用和 `/dev/pts`，细节见[安全模型与限制](../security/)。

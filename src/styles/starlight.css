@@ -68,6 +68,12 @@
   gap: 12px 18px;
 }
 
+.sl-footer-baseline {
+  flex-basis: 100%;
+  color: var(--sl-color-gray-4);
+  font-size: 0.72rem;
+}
+
 .sl-footer-inner a {
   color: var(--sl-color-gray-3);
 }

@@ -3,6 +3,8 @@ title: 概览
 description: LIOS 项目简介、当前版本和已经实现的范围。
 ---
 
+import { docsBaseline } from '../../../lib/docs-baseline';
+
 LIOS 是一个面向 RISC-V 64 位的宏内核操作系统，用 Rust 编写，基于 MeteorOS 改进，运行在 QEMU
 `virt` 上。内核实现 Linux 兼容的系统调用 ABI；用户态由静态 BusyBox、动态 glibc 2.44、dpkg 和 apt
 组成。
@@ -22,6 +24,10 @@ Apache-2.0 许可证。
 - 不含 `hello`、`hello-c` 等开发程序的基础镜像。
 
 发布文件、验证结果和已知限制见[发布版本](releases/)。
+
+## 文档基线
+
+当前文档按 {docsBaseline.tag}（commit {docsBaseline.sourceCommit.slice(0, 7)}，{docsBaseline.releasedAt}）核对，核对日期为 {docsBaseline.reviewedAt}。该日期只表示文档与源码的核对，不代表功能测试或安全审计。
 
 ## 设计
 

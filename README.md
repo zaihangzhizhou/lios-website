@@ -41,6 +41,7 @@ GitHub Pages 需要公开仓库，或支持私有 Pages 的计划。站点中的
 | `src/pages/index.astro`  | 首页                            |
 | `src/content/docs/docs/` | Starlight 文档（`/docs/`）      |
 | `src/components/`        | 首页和文档组件                  |
+| `src/lib/`               | URL 辅助和文档基线              |
 | `src/styles/`            | 主题样式                        |
 | `public/`                | logo、favicon 和社交预览图      |
 | `astro.config.mjs`       | Astro、Starlight 和部署路径配置 |
@@ -48,8 +49,9 @@ GitHub Pages 需要公开仓库，或支持私有 Pages 的计划。站点中的
 
 ## 内容更新
 
-当前内容对应 LIOS v0.2.0。发布新版本后更新：
+当前内容对应 LIOS v0.2.0（`lios-v0.2.0`，`afe930c`）。发布新版本后更新：
 
+- `src/lib/docs-baseline.ts`
 - `src/components/LatestRelease.astro`
 - `src/components/ProjectStatus.astro`
 - `src/components/SiteHeader.astro` 中的版本号

@@ -1,5 +1,6 @@
 ---
 import { url } from '../lib/base';
+import { docsBaseline, docsReviewStatusLabels } from '../lib/docs-baseline';
 ---
 
 <footer class="sl-footer">
@@ -18,5 +19,10 @@ import { url } from '../lib/base';
         rel="noreferrer">许可证 ↗</a
       >
     </nav>
+    <span class="sl-footer-baseline">
+      文档基线：{docsBaseline.liosVersion} · 源码 {docsBaseline.sourceCommit.slice(0, 7)} · {
+        docsReviewStatusLabels[docsBaseline.reviewStatus]
+      }（{docsBaseline.reviewedAt}）
+    </span>
   </div>
 </footer>

@@ -1,5 +1,5 @@
 ---
-title: 构建与启动
+title: 快速开始
 description: 从源码构建 LIOS 基础镜像，并在 QEMU RISC-V virt 中启动。
 ---
 
@@ -63,11 +63,12 @@ make run-test TEST=basic
 
 basic 测试使用下载的测试根文件系统。测试镜像位于私有 Release；首次使用时需要执行 `gh auth login`，或设置 `GH_TOKEN`/`GITHUB_TOKEN`。缺少 `rootfs-test.img` 时，测试目标会下载它，并创建 `vfat.img` 作为测试数据盘。
 
-其他测试入口、CI 检查和 apt 测试见[开发](../development/)。
+其他测试入口、CI 检查和 apt 测试见[测试与验证](../testing/)。
 
 ## 下一步
 
-- [架构](../architecture/)：内核、ABI、用户态和根文件系统。
+- [系统架构](../architecture/)：内核、ABI、用户态和根文件系统。
 - [构建系统](../build-system/)：Make 目标和镜像边界。
 - [软件包管理](../package-management/)：在客户机中安装软件包。
 - [发布版本](../releases/)：使用 v0.2.0 的发布文件。
+- [测试与验证](../testing/)：测试镜像、测试套件和 CI。

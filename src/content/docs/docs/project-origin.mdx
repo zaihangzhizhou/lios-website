@@ -1,0 +1,47 @@
+---
+title: 项目来源与第三方组件
+description: LIOS 的项目来源、MeteorOS/ArceOS 关系、基础镜像组件和许可证说明。
+---
+
+## 项目来源
+
+LIOS 基于 MeteorOS 改进。MeteorOS 原项目开发于全国大学生计算机系统能力大赛（华东区域赛）操作系统原理赛道，比赛仓库：
+[MeteorOS 比赛仓库](https://gitlab.eduxiji.net/T202510336998017/project3035746-357269)。
+
+LIOS 在此基础上继续开发 RISC-V 64 位内核、Linux 兼容系统调用 ABI、用户态和 Debian 基础镜像。
+
+## 上游代码
+
+多个内核模块在 `Cargo.toml` 和源码注释中保留了 ArceOS 的仓库地址或来源，包括内存、平台、任务、网络和文件系统模块。上游项目：
+[ArceOS](https://github.com/arceos-org/arceos)。
+
+LIOS 对这些模块做了修改；具体来源和版本以当前仓库和对应 crate 的 `Cargo.toml` 为准。LIOS 新增或修改的部分包括 Linux 兼容系统调用、进程与文件描述符接口、用户态库和基础镜像构建脚本。
+
+## 基础镜像组件
+
+| 组件              | 版本/来源                  | 用途                       |
+| ----------------- | -------------------------- | -------------------------- |
+| BusyBox           | 1.38.0，源码构建           | 静态 shell 和基础命令      |
+| glibc             | 2.44，Debian riscv64 包    | 动态 C 运行时和 ELF loader |
+| dpkg              | 1.23.12，Debian riscv64 包 | 软件包数据库和安装工具     |
+| apt               | 3.3.9，Debian riscv64 包   | 软件源访问和软件包安装     |
+| CA 证书和 keyring | Debian 包                  | apt 的 HTTPS 和软件源校验  |
+
+基础镜像的 Debian 包来自固定 snapshot `20261222T000000Z`。包列表、下载地址和 SHA-256 固定在 `scripts/apps/<name>/packages.list` 和对应构建脚本中；`scripts/apps/base.list` 定义基础镜像只包含 BusyBox、glibc、dpkg 和 apt。
+
+## 内核第三方依赖
+
+内核还使用以下第三方 Rust 组件：
+
+- `smoltcp`（`rcore-os/smoltcp`）：TCP/IP 协议栈。
+- `rust-fatfs`：FAT32 文件系统支持。
+- `lwext4_rust`：ext4 文件系统支持。
+- `axdriver_crates`：virtio 块设备和网络设备驱动。
+
+完整依赖版本和来源见 `Cargo.toml` 与 `Cargo.lock`。
+
+## 许可证
+
+LIOS 自身代码使用 Apache-2.0 许可证，见仓库根目录的 [LICENSE](https://github.com/zaihangzhizhou/LIOS/blob/main/LICENSE)。
+
+ArceOS 模块、BusyBox、glibc、dpkg、apt 和其他第三方组件遵循各自的上游许可证和版权声明。具体条款以对应版本的 `LICENSE`、`COPYING` 和 Debian 包内 `copyright` 文件为准；LIOS 的许可证不覆盖这些第三方组件。

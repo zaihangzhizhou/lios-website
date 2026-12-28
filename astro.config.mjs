@@ -41,8 +41,8 @@ export default defineConfig({
         {
           label: '入门',
           items: [
-            { label: '概览', link: '/docs/' },
-            { label: '构建与启动', link: '/docs/getting-started/' },
+            { label: '项目概览', link: '/docs/' },
+            { label: '快速开始', link: '/docs/getting-started/' },
             { label: '发布版本', link: '/docs/releases/' },
             { label: '路线图', link: '/docs/roadmap/' },
           ],
@@ -50,21 +50,26 @@ export default defineConfig({
         {
           label: '系统',
           items: [
-            { label: '架构', link: '/docs/architecture/' },
+            { label: '系统架构', link: '/docs/architecture/' },
             { label: '构建系统', link: '/docs/build-system/' },
-            { label: '软件包管理', link: '/docs/package-management/' },
           ],
         },
         {
           label: '使用',
           items: [
             { label: '使用指南', link: '/docs/user-guide/' },
+            { label: '软件包管理', link: '/docs/package-management/' },
             { label: '常见问题', link: '/docs/faq/' },
           ],
         },
         {
-          label: '项目',
-          items: [{ label: '开发', link: '/docs/development/' }],
+          label: '开发',
+          items: [
+            { label: '开发指南', link: '/docs/development/' },
+            { label: '测试与验证', link: '/docs/testing/' },
+            { label: '安全模型与限制', link: '/docs/security/' },
+            { label: '项目来源与第三方组件', link: '/docs/project-origin/' },
+          ],
         },
       ],
       components: {

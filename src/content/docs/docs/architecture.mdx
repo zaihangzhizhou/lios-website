@@ -1,5 +1,5 @@
 ---
-title: 架构
+title: 系统架构
 description: LIOS 内核、Linux ABI、用户态库和根文件系统的分层。
 ---
 
@@ -53,3 +53,5 @@ LIOS 内核用 Rust 编写，是 RISC-V 64 位宏内核。它提供 Linux 兼容
 ## 平台
 
 当前只支持 QEMU `virt` 上的 `riscv64`。构建产物包括内核二进制和 4 GiB ext4 基础镜像。其他平台不在 v0.2.0 的范围内。
+
+当前安全边界见[安全模型与限制](../security/)。

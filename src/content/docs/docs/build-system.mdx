@@ -77,11 +77,9 @@ scripts/make/
 └── test.mk       # 测试应用目标
 ```
 
-`scripts/setup_env.sh` 准备固定版本的 Rust 和交叉编译工具链。宿主机依赖和完整设置步骤见[构建与启动](../getting-started/)。
+`scripts/setup_env.sh` 准备固定版本的 Rust 和交叉编译工具链。宿主机依赖和完整设置步骤见[快速开始](../getting-started/)。
 
 ## 测试入口
 
-`make run-test` 和 `make run-test-shell` 使用测试镜像。测试套件和 LTP 测试由
-`tests/runners/run-suite-tests.sh`、`tests/runners/run-ltp.sh` 和
-`tests/runners/qemu-test-report.py` 驱动。apt 检查是 `tests/apt/` 下的直接脚本，没有 Make
-包装目标；见[开发](../development/)。
+`make run-test` 和 `make run-test-shell` 使用测试镜像。测试套件、LTP、apt 检查和 CI 见
+[测试与验证](../testing/)。

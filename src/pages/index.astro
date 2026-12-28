@@ -56,13 +56,13 @@ const features = [
 
 const docs = [
   {
-    title: '构建与启动',
+    title: '快速开始',
     description: '安装工具链，构建基础镜像，在 QEMU 中启动 LIOS。',
     href: url('docs/getting-started/'),
     tag: '入门',
   },
   {
-    title: '架构',
+    title: '系统架构',
     description: '内核模块、Linux ABI、用户态库和根文件系统的层次。',
     href: url('docs/architecture/'),
     tag: '系统',
@@ -90,6 +90,24 @@ const docs = [
     description: 'v0.2.0 完成了什么，以及后续应用和系统管理的计划。',
     href: url('docs/roadmap/'),
     tag: '计划',
+  },
+  {
+    title: '测试与验证',
+    description: '测试镜像、QEMU 测试、测试套件和 CI 任务。',
+    href: url('docs/testing/'),
+    tag: '验证',
+  },
+  {
+    title: '安全模型与限制',
+    description: '当前权限、用户态/内核态边界、用户指针检查和已知限制。',
+    href: url('docs/security/'),
+    tag: '安全',
+  },
+  {
+    title: '项目来源与第三方组件',
+    description: 'MeteorOS 和 ArceOS 来源、基础镜像组件与许可证说明。',
+    href: url('docs/project-origin/'),
+    tag: '来源',
   },
 ];
 ---
@@ -217,7 +235,7 @@ const docs = [
         <div class="section-heading">
           <div class="section-kicker">构建</div>
           <h2>从源码构建并启动</h2>
-          <p>下列命令适用于 Ubuntu/Debian 宿主机。宿主机依赖和完整步骤见构建与启动文档。</p>
+          <p>下列命令适用于 Ubuntu/Debian 宿主机。宿主机依赖和完整步骤见快速开始文档。</p>
           <a class="button button-primary" href={url('docs/getting-started/')}>
             完整构建说明 <span aria-hidden="true">→</span>
           </a>

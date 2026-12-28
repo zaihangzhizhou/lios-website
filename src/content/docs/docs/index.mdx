@@ -1,5 +1,5 @@
 ---
-title: 概览
+title: 项目概览
 description: LIOS 项目简介、当前版本和已经实现的范围。
 ---
 
@@ -59,7 +59,14 @@ ABI 行为按具体问题单独修复，不与软件包迁移混在一起。
 
 ## 从这里开始
 
-- [构建与启动](getting-started/)：安装工具链、构建基础镜像，并在 QEMU 中启动。
-- [架构](architecture/)：内核、ABI、用户态和根文件系统的分层。
+- [快速开始](getting-started/)：安装工具链、构建基础镜像，并在 QEMU 中启动。
+- [系统架构](architecture/)：内核、ABI、用户态和根文件系统的分层。
 - [构建系统](build-system/)：Make 目标、镜像边界和发布镜像。
 - [软件包管理](package-management/)：dpkg、apt 和固定日期的 Debian snapshot。
+
+## 开发与验证
+
+- [开发指南](development/)：开发环境、本地构建检查和提交约定。
+- [测试与验证](testing/)：测试镜像、测试套件、CI 和验证边界。
+- [安全模型与限制](security/)：当前权限、用户态边界和已知限制。
+- [项目来源与第三方组件](project-origin/)：项目来源、上游关系和基础组件。

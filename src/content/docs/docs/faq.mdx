@@ -9,6 +9,10 @@ LIOS 是一个面向 RISC-V 64 位的宏内核操作系统，用 Rust 编写。�
 
 LIOS 基于 MeteorOS 改进；MeteorOS 原项目开发于全国大学生计算机系统能力大赛（华东区域赛）操作系统原理赛道。
 
+## LIOS 和 ArceOS、MeteorOS 是什么关系？
+
+LIOS 基于 MeteorOS 改进；多个内核模块保留了 ArceOS 的来源和接口。LIOS 在此基础上继续开发 Linux 兼容 ABI、用户态和基础镜像。详见[项目来源与第三方组件](../project-origin/)。
+
 ## LIOS 是 Linux 发行版吗？
 
 不是。LIOS 使用自己的 Rust 内核，通过 Linux 兼容接口运行 Debian 用户态。软件包和 glibc 来自 Debian，不包含 Linux 内核。
@@ -24,6 +28,10 @@ LIOS 基于 MeteorOS 改进；MeteorOS 原项目开发于全国大学生计算�
 ## 现在可以日常使用吗？
 
 还不能。用户环境只有 root，没有服务管理器，时区和部分用户态能力也还没有实现。应用、终端支持和用户/权限基础计划在 v0.3.0 中推进。
+
+## 安全边界是什么？
+
+当前基础镜像只有 root，没有完整的用户/组权限、命名空间或服务隔离；内核提供用户态/内核态边界和用户指针检查，但不能作为运行不可信代码的沙箱。详见[安全模型与限制](../security/)。
 
 ## 能安装任意 Debian 软件包吗？
 
@@ -42,7 +50,7 @@ BusyBox 提供基础 shell 和常用工具，使用静态链接。Debian 用户�
 测试根文件系统以 `rootfs-test.img.xz` 的形式放在
 [`lios-v0.1.0-rc.1`](https://github.com/zaihangzhizhou/LIOS/releases/tag/lios-v0.1.0-rc.1)
 Release 中。`make run-test` 在缺少镜像时会下载它。若 Release 资源无法匿名访问，执行
-`gh auth login`，或设置 `GH_TOKEN`/`GITHUB_TOKEN`。
+`gh auth login`，或设置 `GH_TOKEN`/`GITHUB_TOKEN`。测试入口和覆盖范围见[测试与验证](../testing/)。
 
 ## 为什么没有时区配置？
 

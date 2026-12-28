@@ -1,0 +1,92 @@
+---
+title: 文件系统与 VFS
+description: VFS 对象、挂载、路径解析和文件系统后端。
+---
+
+LIOS 的 VFS 由 `axfs` 实现，通用接口和节点类型在 `lios-vfs`。VFS 统一路径解析、挂载、打开
+文件和节点操作。当前基础镜像的根文件系统是 ext4；ramfs、devfs、procfs 和 sysfs 以挂载方式接入。
+文件描述符和 file-like 对象位于 `axfd` 和 `axfilelike`，VFS 只处理节点级操作。
+
+## 模块
+
+| 模块               | 作用                                                              |
+| ------------------ | ----------------------------------------------------------------- |
+| `lios-vfs`         | `VfsOps`、`VfsNodeOps`、节点属性、权限位和目录项类型              |
+| `axfs::vfs`        | `VFS` 命名空间、`Dentry`、`Path`、`MountNamespace` 和 `InodeFile` |
+| `axfs::fs`         | ext4、FAT32、ramfs、devfs、procfs 和 sysfs 后端                   |
+| `axfs::fs::cache`  | 4 KiB 行、LRU 的设备块缓存                                        |
+| `axfs::page_cache` | 可选的页缓存，当前构建未启用                                      |
+| `axfs::elfloader`  | 通过 VFS 读取 ELF 文件                                            |
+
+`VfsOps` 描述文件系统级操作，包括 `mount`、`umount`、`format`、`statfs`、`root_dir` 和
+`flush`。`VfsNodeOps` 描述节点操作，包括打开和释放、属性、文件读写、截断、同步，以及目录的
+lookup、create、link、unlink、rename、read_dir，还有符号链接的 symlink 和 readlink。
+
+## 对象关系
+
+- `SuperBlock` 保存文件系统实例的根节点和 `VfsOps`。
+- `MountPoint` 保存父挂载点、挂载目录、文件系统根、超级块、来源和设备类型。
+- `MountNamespace` 保存所有挂载点，在路径 lookup 命中挂载目录时找到子文件系统。
+- `Path` 由 `MountPoint` 和 `Dentry` 组成，跨挂载点时同时切换 mount 和 dentry。
+- `Dentry` 缓存名称、父目录弱引用、子目录项和关联 inode；没有 inode 的项是负 dentry。
+- `InodeFile` 保存打开路径、带能力的节点、文件状态（读写位置等）和 `FileOps`。
+
+目录查询先在 dentry 缓存中查找；未命中时调用 inode 的 lookup，成功则建立子 dentry，返回
+NotFound 则缓存负 dentry。`..` 通过 `Path::parent_path` 处理，在挂载根处返回挂载点目录。
+
+## 路径解析
+
+`PathWalker` 负责绝对路径、相对路径和逐段 lookup。相对路径以调用者传入的基准路径为起点，未传入
+时使用 `axfs` 的全局 `CURRENT_PATH`；系统调用层传入进程的 `cwd` 或 dirfd。`.` 保持当前项，
+`..` 回到父项。打开文件、创建文件和系统调用路径解析可以控制是否跟随末尾符号链接。
+
+符号链接通过 `Path::follow_symlink` 解析，最多跟随 8 层；超过上限返回 `FilesystemLoop`。进程的
+当前目录保存在 `ProcessData.cwd`，`chdir` 解析新路径并确认它是目录后更新该字段；`axfs` 的
+`CURRENT_PATH` 是 VFS 内部的全局路径，初始化时设为根目录，不随进程的 `chdir` 变化。
+
+## 挂载
+
+启动时 `init_filesystems` 扫描块设备上的 ext4 superblock，优先选择包含 `/etc/lios-root` 或
+`/etc/meteoros-root` 的设备，否则使用第一个可用的 ext4 设备。设备按根设备 `vda`、其余 `vdb`、
+`vdc` 等命名，并注册到 `/dev`。
+
+`init_fs_with` 建立根挂载和全局挂载命名空间，然后挂载内置文件系统：
+
+| 挂载点     | 实现                                                                |
+| ---------- | ------------------------------------------------------------------- |
+| `/dev`     | devfs，提供 null、zero、tty、urandom、random、misc/rtc 和块设备节点 |
+| `/dev/shm` | ramfs                                                               |
+| `/tmp`     | ramfs，目录模式 1777                                                |
+| `/proc`    | 基于 ramfs 的 procfs 节点                                           |
+| `/sys`     | 基于 ramfs 的 sysfs 节点                                            |
+
+`mount` 和 `umount` 系统调用通过 `VFS` 操作挂载表，挂载源必须是块设备节点，文件系统类型支持
+ext4 和 FAT32。当前只有一个全局挂载命名空间。`/proc` 提供 `mounts`、`meminfo`、`self` 和少量
+sysctl 文件；`/proc/self` 的 `exe` 和 `stat` 跟随当前进程。`/sys` 只提供少量固定节点。
+
+## 文件读写
+
+打开文件时，`VfsNamespace::open` 解析路径、处理创建和截断标志，然后按节点类型选择
+`RegularFileOps` 或 `DirOps`。`InodeFile` 上的操作再调用后端的 `VfsNodeOps`。读、写、`pread`、
+`pwrite` 和 `lseek` 由文件状态维护偏移；目录遍历使用 `read_dir`。
+
+ext4 后端基于 `lwext4_rust`，FAT32 后端基于 `rust-fatfs`。两者和 ramfs 都以 `VfsOps` 和
+`VfsNodeOps` 接入。块缓存默认开启，按设备块缓存数据并处理脏块；页缓存是 `axfs` 的可选 feature，
+当前构建未启用。
+
+打开文件时，非 root 进程按所有者权限位检查打开模式；`faccessat` 按 euid、egid 和所有者、组、
+其他权限位检查，并检查父目录的搜索权限。root 绕过大多数检查。当前镜像只有 root 账号，完整的
+多用户文件权限模型尚未实现，细节见[安全模型与限制](../security/)。
+
+## 验证
+
+OSCOMP basic 覆盖 `open_test`、`openat_test`、`read_test`、`write_test`、`mkdir_test`、
+`unlink_test`、`chdir_test`、`getcwd_test`、`getdents_test`、`fstat_test`、`mount_test` 和
+`umount_test`。执行方式见[测试与验证](../testing/)。
+
+## 限制
+
+- 只有一个挂载命名空间，没有每进程挂载隔离。
+- 页缓存未启用；文件数据通过各后端的 `VfsNodeOps` 读写，设备块访问由块缓存处理。
+- `/proc` 和 `/sys` 只提供当前用户态需要的少量节点，部分 sysfs 内容是固定文本。
+- 没有网络文件系统实现。

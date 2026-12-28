@@ -1,0 +1,98 @@
+---
+title: 进程与任务
+description: 任务调度、进程和线程、生命周期、信号与同步。
+---
+
+可调度单位是任务，由 `axtask` 管理；进程和线程所需的资源由 `axprocess` 附加在任务上。一个进程
+可以有多个线程，每个线程是一个独立任务，共享同一个 `ProcessData`。
+
+## 任务和调度
+
+`TaskInner` 保存任务 ID、名称、状态、入口、内核栈、保存的上下文、任务扩展和退出等待队列。任务
+状态为 Running、Ready、Blocked、Exited。`AxTaskRef` 是 `Arc<AxTask>`，`current()` 返回当前
+任务。
+
+运行队列由 `SpinNoIrq<AxRunQueue>` 保护，包含调度器和任务队列。内核创建 idle 和 gc 任务：没有
+可运行任务时轮转 idle，gc 任务回收已退出任务的栈和对象。任务 `join` 通过等待队列等待目标进入
+Exited 状态。
+
+当前的调度器为 FIFO，内核构建没有启用 `sched_rr`、`sched_cfs` 或 `preempt`。时钟中断会调用
+`axprocess::on_timer_tick_rr` 标记当前用户线程需要重调度；软中断、系统调用返回和陷阱返回路径
+随后检查 `current_check_preempt_pending` 并让出 CPU。睡眠和超时通过 `axtask` 定时器列表把任务
+移出运行队列，到期后重新唤醒。
+
+## 进程和线程
+
+`ProcessControlBlock` 保存 PID、`ProcessData`、名称、父子关系、子进程列表、退出码、僵尸标志以及
+进程组和会话 ID。`ProcessData` 在线程之间共享，包含：
+
+- 进程的 `MemorySet` 和 `heap_end`；
+- 文件描述符表；
+- 当前目录、环境变量、`umask`、`rlimits` 和凭据；
+- 线程任务列表和子进程退出等待队列；
+- robust futex 列表。
+
+`TaskExt` 把任务关联到进程：持有进程的弱引用、TID、用户栈资源、`clear_child_tid` 和重调度标志。
+内核栈由 `axtask` 分配；用户任务的陷阱帧位于内核栈顶端，由 `axprocess` 初始化和访问。第一次
+进入用户态时从任务入口切换到用户栈和用户页表。
+
+## 创建和执行
+
+进程从 ELF 映像创建。`ProcessControlBlock::new` 建立地址空间和用户栈，创建主线程任务，填入初始
+陷阱帧，并把进程登记到 PID 表。PID 分配器从 1 开始，0 保留给 idle；每个进程内的 TID 由自己的
+分配器管理。
+
+`fork` 复制进程：地址空间通过 COW 共享，文件描述符表深拷贝，`cwd`、环境变量、`rlimits`、
+`umask`、凭据和堆末尾被复制；子进程从父进程的系统调用返回点继续，返回值是 0。当前实现要求父
+进程只有一个线程。
+
+`clone` 带 `CLONE_THREAD` 时创建线程：共享 `ProcessData`，使用调用者提供的用户栈和 TLS，处理
+`CLONE_PARENT_SETTID`、`CLONE_CHILD_SETTID` 和 `CLONE_CHILD_CLEARTID`。不带 `CLONE_THREAD`
+时走 `fork` 路径。
+
+`execve` 读取新映像，识别 ELF 和 `#!` 脚本；ELF 的 `PT_INTERP` 会再装载解释器。映像替换成功后
+继续执行新入口，递归 `exec` 上限为 10 层。
+
+## 退出和回收
+
+线程退出时清除 `clear_child_tid`、唤醒 futex 等待者，释放 robust list 和 TID 资源，然后从进程
+任务列表中移除。进程的主线程退出时还会把进程标记为僵尸、写入退出码、移除 PID 表项、清空文件
+描述符表和地址空间、终止其余线程，并向父进程发送 `SIGCHLD`、唤醒父进程的 `child_exit` 等待
+队列。
+
+父进程通过 `wait4` 回收子进程。`wait4` 当前只区分 `WNOHANG`，其他选项未处理。
+
+## 信号
+
+信号状态按进程和线程保存，信号编号按 1 到 64 校验。已接入 `kill`、`tkill`、`tgkill`、
+`rt_sigaction`、`rt_sigprocmask`、`rt_sigsuspend`、`rt_sigpending`、`rt_sigtimedwait` 和
+`rt_sigreturn`。`SIGKILL`、`SIGSTOP` 和同步 `SIGSEGV` 不受屏蔽字阻止。子进程退出时向父进程发送
+`SIGCHLD`。未安装处理器时，`SIGCHLD`、`SIGURG` 和 `SIGWINCH` 默认忽略，其余信号终止进程。
+当前没有 `SIGSTOP` 和 `SIGCONT` 所需的停止和继续语义。
+
+待处理信号在返回用户态前投递。自定义处理器使用用户栈上的信号帧，`rt_sigreturn` 恢复现场；信号
+处理器在用户态执行。
+
+## 同步
+
+futex 等待队列由 `axsyscall::abi::sync` 按用户地址维护，支持 `FUTEX_WAIT`、`FUTEX_WAKE`、
+`FUTEX_REQUEUE`、`FUTEX_CMP_REQUEUE` 和 bitset 变体。等待和唤醒使用 `axtask` 的等待队列，退出
+线程会清理 robust futex 列表。
+
+`axsync` 提供可阻塞、可递归的 `Mutex` 和 `UPIntrFreeCell`；任务等待使用 `axtask::WaitQueue`。
+任务阻塞时状态变为 Blocked，唤醒后重新进入运行队列。
+
+## 验证
+
+`kernel/modules/axtask/src/tests.rs` 包含任务调度单元测试。OSCOMP basic 包含 `fork_test`、
+`clone_test`、`waitpid_test`、`wait_test`、`yield_test` 和 `exit_test`；执行入口见
+[测试与验证](../testing/)。
+
+## 限制
+
+- 默认构建为单 CPU（`SMP=1`）。运行队列和退出任务队列是全局锁，代码中每 CPU 队列仍是 TODO。
+- 调度器为 FIFO，`sched_*` 系统调用不会改变调度策略或优先级，相关说明见
+  [系统调用与 ABI](syscall/)。
+- `fork` 要求进程只有一个线程；`clone` 只处理 `CLONE_THREAD` 和少量 TID 标志。
+- `wait4` 只处理 `WNOHANG`。
+- 部分 `sigaction` 标志（如 `SA_NODEFER`）尚未处理。

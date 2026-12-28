@@ -1,0 +1,84 @@
+---
+title: 系统调用与 ABI
+description: 系统调用分发、RISC-V Linux ABI 和用户内存访问。
+---
+
+LIOS 通过 `ecall` 接收系统调用，按 RISC-V Linux ABI 解释寄存器和返回值。调用号和 ABI 结构定义
+在 `api/lios-abi`，内核侧分发在 `axsyscall`，用户态包装在 `user/libs/syslib`。
+
+## 调用约定
+
+| 寄存器    | 用途                      |
+| --------- | ------------------------- |
+| `a7`      | 系统调用号                |
+| `a0`-`a5` | 六个参数                  |
+| `a0`      | 返回值，失败时为 `-errno` |
+
+RISC-V Linux 的调用号定义在 `SyscallId`，返回值使用负 errno。用户态库通过 `ecall` 发起调用，
+参数和返回值的约定与 Linux 相同。
+
+## 分发路径
+
+1. 用户态执行 `ecall`，进入 S 态陷阱入口。
+2. `axruntime` 的 `TrapHandlerImpl::handle_syscall` 把调用号、参数和陷阱帧传给
+   `axsyscall::syscall`。
+3. `syscall` 用 `SyscallId::try_from` 解析调用号，按组分发到 `abi::*` 处理器。
+4. 处理器返回结果；`axhal` 在 `sepc` 未改变时把返回值写入 `a0` 并让 `sepc` 越过 `ecall`。
+   `execve`、`sigreturn` 和 `sigsuspend` 等调用会改写陷阱帧，由处理器设置新的用户现场。
+5. 返回用户态前检查待处理信号和重调度标志。
+
+未定义的调用号返回 `-ENOSYS`。`SyscallId` 当前包含 137 个调用号，分发器接入了 134 个；
+`SENDFILE`、`MEMBARRIER` 和 `COPYFILERANGE` 只有编号定义，调用时进入未实现分支并返回
+`-ENOSYS`。
+
+## 处理模块
+
+| 模块                                     | 范围                                                       |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| `abi/fs`、`abi/io`                       | 打开、关闭、读写、目录、管道和文件描述符操作               |
+| `abi/vm`                                 | `brk`、`mmap`、`munmap`、`mremap`、`mprotect` 和 `madvise` |
+| `abi/task`、`abi/sync`、`abi/sched`      | 进程、线程、等待、futex 和调度相关调用                     |
+| `abi/signal`、`abi/select`、`abi/itimer` | 信号、I/O 多路复用和定时器                                 |
+| `abi/net`                                | socket、绑定、连接、收发和选项                             |
+| `abi/misc`、`abi/shm`、`abi/random`      | 系统信息、UID/GID、共享内存和随机数                        |
+
+处理器按功能拆分；公共的内存访问和返回错误处理放在 `axsyscall::usercopy` 和
+`axsyscall::lib` 的宏中。
+
+## 用户内存访问
+
+`axsyscall` 在处理参数前把用户指针翻译为内核可访问的内存。`usercopy` 提供读取字节串、写入值、
+读取 `timespec` 和校验用户范围的辅助函数，底层调用 `axmm::try_translated_*`。这些函数接受当前
+进程页表的 `token`，不依赖全局地址空间。
+
+翻译失败时返回 `-EFAULT`，空指针、未映射地址、越界和对齐错误都可能触发。文件、信号、网络等
+处理器通过翻译后的缓冲区读写用户数据，翻译和 COW 处理见[内存管理](memory/)。
+
+## 验证
+
+`tests/check-syscall-abi.py` 检查以下内容：
+
+- `SyscallId` 的编号唯一，并为每个调用号生成对应的 `SYS_*` 常量；
+- 必需信号调用都存在；
+- `syslib` 重新导出 `lios_abi`。
+
+CI 的 Format Check 任务会运行该脚本。OSCOMP basic 通过 QEMU 验证当前用户态实际使用的调用，
+入口见[测试与验证](../testing/)。
+
+## 新增系统调用
+
+1. 在 `api/lios-abi/src/syscall.rs` 增加 `SyscallId` 和对应的 `SYS_*` 常量。
+2. 在 `axsyscall::lib.rs` 的 `match` 中注册调用号。
+3. 在 `abi/` 对应模块实现处理器，使用 `usercopy` 访问用户数据。
+4. 在 `user/libs/syslib` 添加用户态包装。
+5. 运行 `python3 tests/check-syscall-abi.py`，并按需要运行 QEMU 测试。
+
+## 限制
+
+- ABI 只实现当前内核需要的调用，缺失的调用返回 `ENOSYS`；没有 32 位兼容层。
+- 部分调用只满足用户态探测，不产生内核效果：`sched_setaffinity`、
+  `sched_setscheduler`、`sched_setparam`、`mlock`、`munlock`、`mlockall`、`munlockall` 和
+  `madvise`。`sched_getaffinity` 报告 CPU 0 的掩码，`sched_getscheduler` 返回 0。
+- 文件映射、进程和线程的部分行为与 Linux 有差别，见[内存管理](memory/)和[进程与任务](process/)。
+
+安全边界和权限检查见[安全模型与限制](../security/)。

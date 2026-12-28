@@ -68,6 +68,30 @@ const docs = [
     tag: '系统',
   },
   {
+    title: '内存管理',
+    description: '物理页、Sv39 地址空间、映射和用户内存访问。',
+    href: url('docs/kernel/memory/'),
+    tag: '内核',
+  },
+  {
+    title: '进程与任务',
+    description: '任务调度、进程和线程、生命周期和信号。',
+    href: url('docs/kernel/process/'),
+    tag: '内核',
+  },
+  {
+    title: '系统调用与 ABI',
+    description: 'RISC-V Linux ABI、分发路径和用户指针检查。',
+    href: url('docs/kernel/syscall/'),
+    tag: '内核',
+  },
+  {
+    title: '文件系统与 VFS',
+    description: 'VFS 对象、挂载、路径解析和文件系统后端。',
+    href: url('docs/kernel/filesystem/'),
+    tag: '内核',
+  },
+  {
     title: '构建系统',
     description: 'Make 目标、镜像边界、基础应用构建器和发布镜像。',
     href: url('docs/build-system/'),

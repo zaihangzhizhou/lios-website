@@ -63,6 +63,15 @@ export default defineConfig({
           ],
         },
         {
+          label: '内核',
+          items: [
+            { label: '内存管理', link: '/docs/kernel/memory/' },
+            { label: '进程与任务', link: '/docs/kernel/process/' },
+            { label: '系统调用与 ABI', link: '/docs/kernel/syscall/' },
+            { label: '文件系统与 VFS', link: '/docs/kernel/filesystem/' },
+          ],
+        },
+        {
           label: '开发',
           items: [
             { label: '开发指南', link: '/docs/development/' },

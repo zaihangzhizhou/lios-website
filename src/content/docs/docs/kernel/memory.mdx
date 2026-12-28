@@ -1,0 +1,99 @@
+---
+title: 内存管理
+description: 物理页分配、地址空间、映射和用户内存访问。
+---
+
+LIOS 使用 RISC-V Sv39 分页，页大小为 4 KiB。地址空间、页表、映射和用户指针访问由
+`axmm` 实现，物理页由全局分配器 `axalloc` 提供。内核堆、页表页和用户页来自同一个物理内存池。
+
+## 模块
+
+| 模块              | 作用                                                   |
+| ----------------- | ------------------------------------------------------ |
+| `axalloc`         | 全局分配器，包含 bitmap 物理页分配器和 TLSF 字节分配器 |
+| `axmm::phys`      | 物理页分配、零填充和引用计数                           |
+| `axmm::heap`      | 把内核空闲 RAM 交给全局分配器                          |
+| `axmm::space`     | `MemorySet`、`MapArea` 和内核/用户地址空间             |
+| `axmm::pagetable` | Sv39 页表和 PTE 标志                                   |
+| `axmm::usercopy`  | 用户指针翻译和拷贝                                     |
+| `axmm::elf`       | ELF 段映射、重定位和 TLS 信息                          |
+| `axmm::core_dump` | 进程 core dump 构造                                    |
+
+## 物理页和内核堆
+
+`axmm::heap::init` 把 `[ekernel, MEMORY_END)` 交给 `axalloc::global_init`。这段 RAM 通过线性
+映射和恒等映射可见。内核堆没有单独的池，它和页表页、用户页共用同一个分配器。
+
+`axmm::frame_alloc` 返回零填充的 `FrameTracker`。`FrameTracker` 维护物理页引用计数，最后一个引用
+释放时把页还给分配器。页表页也用 `FrameTracker` 持有；清除 PTE 只解除映射，页表对象释放时才回收
+页表页。
+
+## 地址空间
+
+`MemorySet` 持有一个 `PageTable` 和一组 `MapArea`。`PageTable` 是页表的唯一所有者，`token()` 返回
+写入 `satp` 的值；`MemorySet::activate` 写入 `satp` 并执行 `sfence.vma`。
+
+每个 `MapArea` 覆盖一段连续的 VPN 范围，并记录权限和映射类型：
+
+| 映射类型         | 物理页来源                                       |
+| ---------------- | ------------------------------------------------ |
+| `Identical`      | VA 对应的物理页                                  |
+| `Framed`         | 新分配的 `FrameTracker`，保存在 `data_frames` 中 |
+| `Linear(offset)` | VPN 加固定偏移得到的物理页                       |
+
+权限位为 R、W、X、U，PTE 另有 G、A、D 和软件定义的 COW 位。内核地址空间映射内核映像、RAM 的线性
+和恒等映射以及 MMIO；用户地址空间映射 trampoline、内核映像和 RAM，以及用户信号 restorer，不包含
+MMIO。
+
+映射操作包括新建 `Framed` 区域、`unmap_area`、`mprotect_area`、`mremap_area` 和
+`find_free_area`。分配物理页失败时，`insert_framed_area_result*` 回滚已经建立的映射。用户映射
+区域从给定地址向上搜索，上限为 256 GiB。
+
+## 进程内存
+
+`ProcessControlBlock::new` 通过 `MemorySet::from_elf` 建立初始地址空间。装载器解析 `PT_LOAD`
+段，按段权限建立 `Framed` 区域，写入 `filesz` 内容，未覆盖部分保持零填充。映像为 PIE 时使用非零
+装载基址，入口、全局指针和 TLS 信息随装载结果返回。用户栈在最高段上方留出 256 MiB 后分配，
+`TaskUserRes` 负责栈区域和 TID。
+
+`execve` 使用另一套 `load_elf` 流程替换映像，PIE 基址从 `0x40000000` 开始查找空闲区域。两种流程
+都处理重定位。
+
+进程数据中的 `heap_end` 初始为最高用户区域的末尾，并保持字节粒度。`brk` 以页为单位扩展或收缩
+`Framed` 区域；如果新页范围与现有映射重叠，调用失败并保留旧的堆末尾。`mmap` 支持匿名映射、
+`MAP_FIXED` 和 `MAP_SHARED`；匿名映射建立新的 `Framed` 区域。文件映射在建立时用 `read_all`
+读取文件内容并复制到页中，映射和原文件之间没有持续关联，之后的写入不会写回文件。
+
+`fork` 通过 `MemorySet::from_existed_user` 共享页帧。可写页在父子页表中都清掉 W 并设置 COW，
+共享映射保持原权限。写 COW 页时，如果引用计数为 1 就直接恢复写权限，否则分配新页并复制内容。
+当前的 `fork` 要求父进程只有一个任务。
+
+## 用户内存访问
+
+系统调用处理器通过 `axmm::usercopy` 访问用户内存，不直接解引用用户指针。
+`try_translated_byte_buffer` 和 `try_translated_byte_buffer_write` 按页把用户缓冲区翻译为内核
+可访问的切片；`try_translated_str` 读取以 NUL 结尾的字符串，长度上限为 256 字节，并要求内容为
+UTF-8；`try_translated_ref` 和 `try_translated_refmut` 要求指针对齐且不跨页。
+
+翻译失败返回 `EFAULT`。写访问遇到 COW 页时，`usercopy` 调用 `UserWriteFault` 接口，`axprocess`
+的实现在当前进程地址空间中处理写故障；无法建立可写映射时同样返回 `EFAULT`。
+
+`axprocess::fault::handle_page_fault` 处理页故障：先尝试当前进程的 `MemorySet`，对符号扩展的
+32 位用户地址尝试别名处理，再处理内核地址空间。无法解决的用户页故障以 `SIGSEGV` 投递；同一故障
+重复超过 32 次时直接终止进程。
+
+## 回收
+
+`unmap_area` 会拆分被部分解除映射的 `MapArea`。`fork` 后的 COW 页由引用计数决定何时释放。进程
+退出时，`axprocess` 先切换到内核页表，再清空进程的 `MemorySet` 并释放页表，避免在用户页表仍激活
+时回收映射。线程退出时释放自己的 TID；线程的用户栈位于进程地址空间中，随进程退出一起回收。
+
+## 限制
+
+- 地址空间固定使用 Sv39 和 4 KiB 页，没有 swap。
+- `brk`、匿名映射和文件映射在建立时分配物理页。文件映射不通过页缓存按需读取。
+- `mlock`、`munlock` 等系统调用目前直接返回成功，不提供内存锁定语义。
+- 用户虚拟地址上限为 256 GiB。
+
+OSCOMP basic 包含 `brk_test`、`mmap_test` 和 `munmap_test`，执行方式见[测试与验证](../testing/)。
+内核映射和用户页表的关系见[安全模型与限制](../security/)。

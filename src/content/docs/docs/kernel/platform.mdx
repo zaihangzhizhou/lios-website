@@ -42,7 +42,7 @@ ECAM。QEMU 默认使用 `-bios default` 启动 OpenSBI，内核通过 SBI 访�
    和显示，然后启动次级 CPU、初始化中断，进入应用 `main`。
 
 初始页表只覆盖引导阶段；启用 `axmm` 后，内核地址空间由 `KERNEL_SPACE` 管理，见
-[内存管理](memory/)。
+[内存管理](../memory/)。
 
 ## 时间和中断
 
@@ -70,17 +70,17 @@ ECAM。QEMU 默认使用 `-bios default` 启动 OpenSBI，内核通过 SBI 访�
 MMIO 探测遍历 `axconfig` 中固定的 8 个 virtio-mmio 槽位，没有解析设备树。
 
 `AllDevices` 是设备容器的集合。文件系统会检查所有块设备来选择根文件系统（见
-[文件系统与 VFS](filesystem/)），网络和显示初始化各取第一个设备。显示子系统只提供帧缓冲信息和
+[文件系统与 VFS](../filesystem/)），网络和显示初始化各取第一个设备。显示子系统只提供帧缓冲信息和
 刷新；当前默认镜像未启用 `display` feature，需要 QEMU 的 virtio-gpu。
 
 SMP 构建会通过 SBI HSM 扩展启动次级 CPU，入口是 `_start_secondary`。当前默认构建为
-`SMP=1`，运行队列仍是全局锁，见[进程与任务](process/)。
+`SMP=1`，运行队列仍是全局锁，见[进程与任务](../process/)。
 
 ## 验证
 
 CI 的 `qemu-unikernel` 任务构建并运行 hello、mm、thread、timer 和 HTTP 示例；HTTP 示例还会
 通过 QEMU 用户网络验证收包和发包。`unikernel_fs` 需要块设备镜像，不在 CI 中运行。测试入口见
-[测试与验证](../testing/)。
+[测试与验证](../../testing/)。
 
 ## 限制
 

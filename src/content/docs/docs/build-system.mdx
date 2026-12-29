@@ -23,6 +23,7 @@ description: Make 目标、镜像边界、发布镜像和测试入口。
 | `make build-test-shell`                             | 构建支持 shell 的测试程序                                   |
 | `make fmt`、`make fmt_c`                            | 运行 Rust 和 C 格式化工具                                   |
 | `make clippy`、`make doc`、`make doc_check_missing` | 运行 Rust 代码和文档检查                                    |
+| `make api-doc`                                      | 生成项目站的 API 参考                                       |
 | `make clean`                                        | 清理用户程序、Rust 和应用构建产物                           |
 
 默认目标是 `all`，会运行默认应用。应用构建模式由 `MODE=release` 选择（默认），也支持

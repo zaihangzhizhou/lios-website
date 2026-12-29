@@ -5,7 +5,7 @@ description: 网络设备、smoltcp 协议栈、TCP/UDP socket、回环和 DNS�
 
 网络子系统由 `axnet` 提供，协议栈使用 smoltcp。`axdriver` 提供 virtio-net 设备，`axfilelike` 把
 TCP 和 UDP socket 包装成文件对象，系统调用通过文件描述符访问网络。当前实现使用 IPv4 和单网卡。
-文件描述符层见[文件描述符与 I/O](fd-io/)。
+文件描述符层见[文件描述符与 I/O](../fd-io/)。
 
 ## 模块
 
@@ -77,7 +77,7 @@ TCP 和 UDP socket 包装成文件对象，系统调用通过文件描述符访�
 ## 验证
 
 CI 的 `qemu-unikernel` 任务会构建 HTTP 示例，并通过 QEMU 端口转发访问 `/`、`/health` 和不存在的
-路径。完整测试入口见[测试与验证](../testing/)。
+路径。完整测试入口见[测试与验证](../../testing/)。
 
 网络相关的 `netperf`、`iperf` 位于非 LTP 测试套件中，LTP extended/full 也包含网络用例；这些需要
 本地测试镜像。

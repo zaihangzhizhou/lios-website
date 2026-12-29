@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 1'
 
 permissions:
   contents: read
@@ -20,6 +22,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Check API reference token
+        env:
+          LIOS_READ_TOKEN: ${{ secrets.LIOS_READ_TOKEN }}
+        run: |
+          if [ -z "$LIOS_READ_TOKEN" ]; then
+            echo "::error::Set the LIOS_READ_TOKEN repository secret with read access to zaihangzhizhou/LIOS"
+            exit 1
+          fi
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -34,6 +44,43 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build website
         run: pnpm build
+      - name: Checkout LIOS
+        uses: actions/checkout@v4
+        with:
+          repository: zaihangzhizhou/LIOS
+          ref: main
+          token: ${{ secrets.LIOS_READ_TOKEN }}
+          path: .lios
+          persist-credentials: false
+      - name: Install LIOS build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            cmake \
+            pkg-config \
+            libclang-dev \
+            patch \
+            xz-utils \
+            curl \
+            ca-certificates
+      - name: Cache LIOS toolchain archives
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/lios
+          key: ${{ runner.os }}-lios-toolchains-${{ hashFiles('.lios/scripts/setup_env.sh') }}
+      - name: Install LIOS toolchain
+        working-directory: .lios
+        run: ./scripts/setup_env.sh --no-rc --verify
+      - name: Build API reference
+        working-directory: .lios
+        run: make api-doc
+      - name: Add API reference to Pages artifact
+        run: |
+          rm -rf dist/api
+          rm -rf .lios/target/api-doc/riscv64gc-unknown-none-elf/doc/src
+          mkdir -p dist/api
+          cp -R .lios/target/api-doc/riscv64gc-unknown-none-elf/doc/. dist/api/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

@@ -5,8 +5,8 @@ description: 文件描述符表、file-like 对象、管道、stdio 和 select/p
 
 文件描述符把进程看到的整数 fd 映射到 file-like 对象。`axfd` 定义描述符表、`File` 和 I/O
 接口，`axfilelike` 提供文件、管道、stdio、socket 和 socketpair 后端。系统调用按 fd 找到文件
-对象，再按对象分派操作。文件系统对象和 socket 对象分别见[文件系统与 VFS](filesystem/)和
-[网络](network/)。
+对象，再按对象分派操作。文件系统对象和 socket 对象分别见[文件系统与 VFS](../filesystem/)和
+[网络](../network/)。
 
 ## 模块
 
@@ -84,7 +84,7 @@ read(fd, buf, len)
 ## 验证
 
 OSCOMP basic 包含 `close_test`、`dup_test`、`dup2_test`、`pipe_test`、`read_test` 和
-`write_test`。执行方式见[测试与验证](../testing/)。
+`write_test`。执行方式见[测试与验证](../../testing/)。
 
 ## 限制
 
@@ -93,4 +93,4 @@ OSCOMP basic 包含 `close_test`、`dup_test`、`dup2_test`、`pipe_test`、`rea
   未处理。
 - 没有文件锁语义：`F_SETLK`、`F_SETLKW` 不建立锁，`F_GETLK` 返回 `F_UNLCK`。
 - 常规文件的 `O_NONBLOCK` 只记录标志；`FIOASYNC` 不建立异步 I/O。
-- 没有终端复用和 `/dev/pts`，细节见[安全模型与限制](../security/)。
+- 没有终端复用和 `/dev/pts`，细节见[安全模型与限制](../../security/)。

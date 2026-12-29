@@ -52,7 +52,7 @@ RISC-V Linux 的调用号定义在 `SyscallId`，返回值使用负 errno。用�
 进程页表的 `token`，不依赖全局地址空间。
 
 翻译失败时返回 `-EFAULT`，空指针、未映射地址、越界和对齐错误都可能触发。文件、信号、网络等
-处理器通过翻译后的缓冲区读写用户数据，翻译和 COW 处理见[内存管理](memory/)。
+处理器通过翻译后的缓冲区读写用户数据，翻译和 COW 处理见[内存管理](../memory/)。
 
 ## 验证
 
@@ -63,7 +63,7 @@ RISC-V Linux 的调用号定义在 `SyscallId`，返回值使用负 errno。用�
 - `syslib` 重新导出 `lios_abi`。
 
 CI 的 Format Check 任务会运行该脚本。OSCOMP basic 通过 QEMU 验证当前用户态实际使用的调用，
-入口见[测试与验证](../testing/)。
+入口见[测试与验证](../../testing/)。
 
 ## 新增系统调用
 
@@ -79,6 +79,6 @@ CI 的 Format Check 任务会运行该脚本。OSCOMP basic 通过 QEMU 验证�
 - 部分调用只满足用户态探测，不产生内核效果：`sched_setaffinity`、
   `sched_setscheduler`、`sched_setparam`、`mlock`、`munlock`、`mlockall`、`munlockall` 和
   `madvise`。`sched_getaffinity` 报告 CPU 0 的掩码，`sched_getscheduler` 返回 0。
-- 文件映射、进程和线程的部分行为与 Linux 有差别，见[内存管理](memory/)和[进程与任务](process/)。
+- 文件映射、进程和线程的部分行为与 Linux 有差别，见[内存管理](../memory/)和[进程与任务](../process/)。
 
-安全边界和权限检查见[安全模型与限制](../security/)。
+安全边界和权限检查见[安全模型与限制](../../security/)。

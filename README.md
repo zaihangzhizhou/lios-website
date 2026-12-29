@@ -32,6 +32,10 @@ pnpm format:check
 
 首次部署需在仓库的 `Settings → Pages` 中把 `Source` 设为 `GitHub Actions`。仓库名或站点地址变化时，同步修改 `astro.config.mjs` 中的 `site` 和 `base`。
 
+API 参考在网站部署时生成：工作流检出私有主仓库 `main`，执行 `make api-doc`，再把 Rustdoc 输出复制到 `dist/api/`，不发布源码页面。
+
+仓库 Secrets 需要配置 `LIOS_READ_TOKEN`，只授予 `zaihangzhizhou/LIOS` 的 `Contents: Read` 权限（fine-grained token）。缺少该 secret 时部署会失败。API 参考随站点推送、手动触发和每周定时任务更新；目前只提供 `main` 版本。
+
 GitHub Pages 需要公开仓库，或支持私有 Pages 的计划。站点中的 GitHub 和 Release 链接指向 `zaihangzhizhou/LIOS`；主仓库或 Release 未公开时，这些链接无法访问。
 
 ## 目录

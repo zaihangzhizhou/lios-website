@@ -86,13 +86,13 @@ futex 等待队列由 `axsyscall::abi::sync` 按用户地址维护，支持 `FUT
 
 `kernel/modules/axtask/src/tests.rs` 包含任务调度单元测试。OSCOMP basic 包含 `fork_test`、
 `clone_test`、`waitpid_test`、`wait_test`、`yield_test` 和 `exit_test`；执行入口见
-[测试与验证](../testing/)。
+[测试与验证](../../testing/)。
 
 ## 限制
 
 - 默认构建为单 CPU（`SMP=1`）。运行队列和退出任务队列是全局锁，代码中每 CPU 队列仍是 TODO。
 - 调度器为 FIFO，`sched_*` 系统调用不会改变调度策略或优先级，相关说明见
-  [系统调用与 ABI](syscall/)。
+  [系统调用与 ABI](../syscall/)。
 - `fork` 要求进程只有一个线程；`clone` 只处理 `CLONE_THREAD` 和少量 TID 标志。
 - `wait4` 只处理 `WNOHANG`。
 - 部分 `sigaction` 标志（如 `SA_NODEFER`）尚未处理。

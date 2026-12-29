@@ -1,0 +1,18 @@
+---
+title: API 参考
+description: lios-api、axstd 和 lios-abi 的 Rustdoc 接口参考。
+---
+
+以下 crate 的 API 文档由主仓库源码生成：
+
+| Crate                             | 内容                                                   |
+| --------------------------------- | ------------------------------------------------------ |
+| [`lios-api`](../../api/lios_api/) | 内核 API：任务、内存、文件系统、网络、显示和进程控制。 |
+| [`axstd`](../../api/axstd/)       | 内核应用和 unikernel 使用的 std-like 接口。            |
+| [`lios-abi`](../../api/lios_abi/) | RISC-V Linux ABI 的系统调用号、ABI 结构和常量。        |
+
+完整索引见 [Rustdoc](../../api/)。当前只提供主仓库 `main` 的文档。
+
+文档构建启用了主要功能特性，未启用的接口不会出现。`lios-abi` 提供 Linux ABI 的结构、枚举值和常量，部分条目没有单独说明。
+
+`pub` 项不全是稳定 API，部分只供 crate 或内核模块使用。相关内核说明见[系统调用与 ABI](../kernel/syscall/)、[内存管理](../kernel/memory/)、[进程与任务](../kernel/process/)、[文件系统与 VFS](../kernel/filesystem/)、[网络](../kernel/network/)和[平台与设备](../kernel/platform/)。

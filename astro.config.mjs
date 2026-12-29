@@ -83,6 +83,10 @@ export default defineConfig({
             { label: '项目来源与第三方组件', link: '/docs/project-origin/' },
           ],
         },
+        {
+          label: '参考',
+          items: [{ label: 'API 参考', link: '/docs/api/' }],
+        },
       ],
       components: {
         Footer: './src/components/DocsFooter.astro',
